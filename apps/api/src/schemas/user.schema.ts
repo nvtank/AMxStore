@@ -30,6 +30,12 @@ export class User {
 
   @Prop({ type: String, enum: Role, default: Role.CUSTOMER })
   role!: Role;
+
+  @Prop()
+  refreshToken?: string;
+
+  @Prop({ default: true })
+  isActive!: boolean;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
