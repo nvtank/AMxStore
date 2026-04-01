@@ -1,16 +1,17 @@
 {
-    "name": "@amx/database",
-    "version": "1.0.0",
-    "main": "./index.ts",
-    "types": "./index.ts",
-    "scripts": {
-        "generate": "prisma generate",
-        "push": "prisma db push"
-    },
-    "dependencies": {
-        "@prisma/client": "^5.0.0"
-    },
-    "devDependencies": {
-        "prisma": "^5.0.0"
-    }
+  "name": "@amstore/database",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "generate-types": "supabase gen types typescript --project-id your-project-id > types/supabase.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "@supabase/ssr": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "supabase": "^1.0.0"
+  }
 }
