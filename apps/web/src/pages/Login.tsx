@@ -13,7 +13,7 @@ export default function Login() {
   const onSubmit = async (data: any) => {
     try {
       const res = await api.post('/auth/login', data);
-      setAuth(res.data.user, res.data.access_token);
+      setAuth(res.data.user, res.data.access_token, res.data.refresh_token);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Đăng nhập thất bại');
