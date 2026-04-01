@@ -5,6 +5,7 @@ import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { User, UserDocument } from '../schemas/user.schema';
 import { Cart, CartDocument } from '../schemas/cart.schema';
+import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
 export class AuthService {
@@ -20,13 +21,28 @@ export class AuthService {
       const { password, ...result } = user.toObject();
       return result;
     }
-    throw new UnauthorizedException('Invalid credentials');
+    throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+  }
+
+  private generateTokens(user: any) {
+    const payload = { email: user.email, sub: user._id, role: user.role };
+    return {
+      access_token: this.jwtService.sign(payload, { expiresIn: '15m' }),
+      refresh_token: this.jwtService.sign(payload, {
+        expiresIn: '7d',
+        secret: process.env.JWT_REFRESH_SECRET || 'refresh-secret',
+      }),
+    };
   }
 
   async login(user: any) {
-    const payload = { email: user.email, sub: user._id, role: user.role };
+    const tokens = this.generateTokens(user);
+    // Save refresh token hash to user document
+    const hashedRefreshToken = await bcrypt.hash(tokens.refresh_token, 10);
+    await this.userModel.findByIdAndUpdate(user._id, { refreshToken: hashedRefreshToken });
+
     return {
-      access_token: this.jwtService.sign(payload),
+      ...tokens,
       user: {
         id: user._id,
         email: user.email,
@@ -36,10 +52,36 @@ export class AuthService {
     };
   }
 
-  async register(data: any) {
+  async refreshToken(refreshToken: string) {
+    try {
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: process.env.JWT_REFRESH_SECRET || 'refresh-secret',
+      });
+
+      const user = await this.userModel.findById(payload.sub).exec();
+      if (!user || !user.refreshToken) {
+        throw new UnauthorizedException('Refresh token không hợp lệ');
+      }
+
+      const isRefreshTokenValid = await bcrypt.compare(refreshToken, user.refreshToken);
+      if (!isRefreshTokenValid) {
+        throw new UnauthorizedException('Refresh token không hợp lệ');
+      }
+
+      const tokens = this.generateTokens(user);
+      const hashedRefreshToken = await bcrypt.hash(tokens.refresh_token, 10);
+      await this.userModel.findByIdAndUpdate(user._id, { refreshToken: hashedRefreshToken });
+
+      return tokens;
+    } catch {
+      throw new UnauthorizedException('Refresh token hết hạn hoặc không hợp lệ');
+    }
+  }
+
+  async register(data: RegisterDto) {
     const existingUser = await this.userModel.findOne({ email: data.email }).exec();
     if (existingUser) {
-      throw new BadRequestException('User already exists');
+      throw new BadRequestException('Email đã được sử dụng');
     }
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
@@ -54,6 +96,7 @@ export class AuthService {
 
     const savedUser = await createdUser.save();
 
+    // Auto-create cart for new user
     const createdCart = new this.cartModel({
       user: savedUser._id,
     });
@@ -63,17 +106,22 @@ export class AuthService {
     return result;
   }
 
+  async logout(userId: string) {
+    await this.userModel.findByIdAndUpdate(userId, { refreshToken: null });
+    return { message: 'Đăng xuất thành công' };
+  }
+
   async getProfile(userId: string) {
     const user = await this.userModel.findById(userId).exec();
     if (!user) throw new BadRequestException('User not found');
-    const { password, ...result } = user.toObject();
+    const { password, refreshToken, ...result } = user.toObject();
     return result;
   }
 
   async updateProfile(userId: string, data: any) {
     const updatedUser = await this.userModel.findByIdAndUpdate(userId, data, { new: true }).exec();
     if (!updatedUser) throw new BadRequestException('User not found');
-    const { password, ...result } = updatedUser.toObject();
+    const { password, refreshToken, ...result } = updatedUser.toObject();
     return result;
   }
 }
