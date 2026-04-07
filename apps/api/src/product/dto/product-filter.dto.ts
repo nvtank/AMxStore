@@ -1,6 +1,6 @@
 export class ProductFilterDto {
   category?: string;
-  brand?: string;
+  brand?: string | string[];
   minPrice?: number;
   maxPrice?: number;
   skillLevel?: string;
@@ -9,4 +9,6 @@ export class ProductFilterDto {
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  isHot?: boolean;
+  isNew?: boolean;
 }

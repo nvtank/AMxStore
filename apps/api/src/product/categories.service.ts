@@ -1,0 +1,52 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Category, CategoryDocument } from '../schemas/category.schema';
+
+@Injectable()
+export class CategoriesService {
+  constructor(@InjectModel(Category.name) private categoryModel: Model<CategoryDocument>) {}
+
+  async findAll() {
+    return this.categoryModel.find({ isActive: true }).sort({ order: 1 }).lean();
+  }
+
+  async getCategoryTree() {
+    const categories = await this.categoryModel.find({ isActive: true }).sort({ order: 1 }).lean();
+
+    const buildTree = (parentId: any = null): any[] => {
+      return categories
+        .filter(cat => {
+          if (parentId === null) return !cat.parent;
+          return cat.parent?.toString() === parentId.toString();
+        })
+        .map(cat => ({
+          ...cat,
+          children: buildTree(cat._id),
+        }));
+    };
+
+    return buildTree();
+  }
+
+  async findBySlug(slug: string) {
+    const category = await this.categoryModel.findOne({ slug, isActive: true }).lean();
+    if (!category) throw new NotFoundException('Danh mục không tồn tại');
+    return category;
+  }
+
+  async create(data: any) {
+    const category = new this.categoryModel(data);
+    return category.save();
+  }
+
+  async update(id: string, data: any) {
+    const updated = await this.categoryModel.findByIdAndUpdate(id, data, { new: true });
+    if (!updated) throw new NotFoundException('Danh mục không tồn tại');
+    return updated;
+  }
+
+  async remove(id: string) {
+    return this.categoryModel.findByIdAndUpdate(id, { isActive: false }, { new: true });
+  }
+}
