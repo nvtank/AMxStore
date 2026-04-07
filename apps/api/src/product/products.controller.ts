@@ -1,32 +1,31 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, UseGuards, Request, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ProductsService } from './products.service';
-import { JwtAuthGuard } from '../auth/auth.controller';
 import { ProductFilterDto } from './dto/product-filter.dto';
-
-// Temporary roles guard logic inline for simplicity
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
-
-@Injectable()
-export class RolesGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest();
-    const user = request.user;
-    return user && user.role === 'ADMIN';
-  }
-}
+import { JwtAuthGuard } from '../auth/auth.controller';
+import { RolesGuard, Roles } from '../auth/guards/roles.guard';
+import { CloudinaryService } from '../storage/cloudinary.service';
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly cloudinaryService: CloudinaryService,
+  ) {}
 
   @Get()
-  findAll(@Query() filterDto: ProductFilterDto) {
-    return this.productsService.findAll(filterDto);
+  findAll(@Query() filters: ProductFilterDto) {
+    return this.productsService.findAll(filters);
   }
 
   @Get('trending')
-  getTrending() {
-    return this.productsService.getTrending(10);
+  getTrending(@Query('limit') limit: number) {
+    return this.productsService.getTrending(limit);
+  }
+
+  @Get('search')
+  search(@Query('q') query: string, @Query('limit') limit: number) {
+    return this.productsService.searchProducts(query, limit);
   }
 
   @Get(':id')
@@ -35,18 +34,37 @@ export class ProductsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
   @Post()
-  create(@Body() createProductDto: any) {
+  @UseInterceptors(FilesInterceptor('images', 5))
+  async create(@Body() createProductDto: any, @UploadedFiles() files?: Express.Multer.File[]) {
+    if (files && files.length > 0) {
+      const urls = await this.cloudinaryService.uploadMultipleImages(files, 'amxstore/products');
+      createProductDto.images = urls;
+      createProductDto.image_url = urls[0];
+    }
     return this.productsService.create(createProductDto);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
   @Put(':id')
-  update(@Param('id') id: string, @Body() updateProductDto: any) {
+  @UseInterceptors(FilesInterceptor('images', 5))
+  async update(
+    @Param('id') id: string,
+    @Body() updateProductDto: any,
+    @UploadedFiles() files?: Express.Multer.File[],
+  ) {
+    if (files && files.length > 0) {
+      const urls = await this.cloudinaryService.uploadMultipleImages(files, 'amxstore/products');
+      updateProductDto.images = urls;
+      updateProductDto.image_url = urls[0];
+    }
     return this.productsService.update(id, updateProductDto);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.productsService.remove(id);
