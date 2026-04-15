@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Put, UseGuards, Request, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, UseGuards, Request, Param, Query } from '@nestjs/common';
 import { OrderService } from './order.service';
 import { JwtAuthGuard } from '../auth/auth.controller';
-import { RolesGuard } from '../product/products.controller';
+import { RolesGuard, Roles } from '../auth/guards/roles.guard';
 
 @UseGuards(JwtAuthGuard)
 @Controller('orders')
@@ -9,8 +9,8 @@ export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
   @Post()
-  checkout(@Request() req: any) {
-    return this.orderService.checkout(req.user._id);
+  checkout(@Request() req: any, @Body() body: any) {
+    return this.orderService.checkout(req.user._id, body);
   }
 
   @Get('my-orders')
@@ -18,13 +18,25 @@ export class OrderController {
     return this.orderService.getUserOrders(req.user._id);
   }
 
-  @UseGuards(RolesGuard)
-  @Get()
-  getAllOrders() {
-    return this.orderService.getAllOrders();
+  @Get('my-orders/:id')
+  getOrderDetail(@Param('id') id: string, @Request() req: any) {
+    return this.orderService.getOrderDetail(id, req.user._id);
+  }
+
+  @Post(':id/cancel')
+  cancelOrder(@Param('id') id: string, @Request() req: any) {
+    return this.orderService.cancelOrder(id, req.user._id);
   }
 
   @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @Get()
+  getAllOrders(@Query('status') status?: string) {
+    return this.orderService.getAllOrders(status);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
   @Put(':id/status')
   updateStatus(@Param('id') id: string, @Body('status') status: string) {
     return this.orderService.updateOrderStatus(id, status);
