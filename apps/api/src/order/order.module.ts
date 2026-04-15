@@ -4,6 +4,7 @@ import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { Order, OrderSchema } from '../schemas/order.schema';
 import { OrderItem, OrderItemSchema } from '../schemas/order-item.schema';
+import { Product, ProductSchema } from '../schemas/product.schema';
 import { CartModule } from '../cart/cart.module';
 
 @Module({
@@ -11,10 +12,12 @@ import { CartModule } from '../cart/cart.module';
     MongooseModule.forFeature([
       { name: Order.name, schema: OrderSchema },
       { name: OrderItem.name, schema: OrderItemSchema },
+      { name: Product.name, schema: ProductSchema },
     ]),
     CartModule,
   ],
   controllers: [OrderController],
   providers: [OrderService],
+  exports: [OrderService],
 })
 export class OrderModule {}

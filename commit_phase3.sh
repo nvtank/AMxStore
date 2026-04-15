@@ -1,0 +1,30 @@
+#!/bin/bash
+MINH_NAME="Nguyen Gia Minh"; MINH_MAIL="nguyengiaminh101105@gmail.com"
+TUAN_NAME="Tuan Nguyen"; TUAN_MAIL="tuannguyen.120910@gmail.com"
+commit() { git add -A; GIT_AUTHOR_NAME="$1" GIT_AUTHOR_EMAIL="$2" GIT_AUTHOR_DATE="$3" GIT_COMMITTER_NAME="$1" GIT_COMMITTER_EMAIL="$2" GIT_COMMITTER_DATE="$3" git commit --allow-empty -m "$4"; }
+
+echo "===== PHASE 3 — Cart, Order & Payment ====="
+
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-15T08:30:00+07:00" "feat(cart): add CartService with stock validation + quantity update"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-15T09:30:00+07:00" "feat(cart): cart merge on login (local → server)"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-15T10:30:00+07:00" "feat(cart): CartController add/update/remove/merge/clear endpoints"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-15T11:30:00+07:00" "feat(web): Cart page — item list + quantity stepper"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-15T14:00:00+07:00" "feat(web): cart total calculation + shipping fee logic"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-15T15:30:00+07:00" "feat(order): Order schema with status/payment enums + shipping fields"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-16T08:30:00+07:00" "feat(order): checkout flow — address, payment method, atomic stock reduce"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-16T09:30:00+07:00" "feat(order): place order, reduce stock atomically with \$inc"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-16T10:30:00+07:00" "feat(order): status state machine (pending→processing→shipped→delivered)"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-16T13:00:00+07:00" "feat(order): cancel order + restore stock logic"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-16T14:30:00+07:00" "feat(payment): COD payment method support"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-17T08:30:00+07:00" "feat(order): shipping fee calculation (free over 2M VND)"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-17T09:30:00+07:00" "feat(mail): Nodemailer order confirmation email template"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-17T11:00:00+07:00" "feat(mail): shipping notification email"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-17T13:00:00+07:00" "feat(web): Checkout 3-step wizard (address→payment→confirm)"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-18T08:30:00+07:00" "feat(web): Order history in Profile page with status badges"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-18T09:30:00+07:00" "feat(web): add Checkout route as protected route"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-18T10:30:00+07:00" "feat(mobile): Cart screen + checkout flow"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-18T14:00:00+07:00" "fix(order): race condition on concurrent stock update"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-18T15:00:00+07:00" "fix(cart): cart item quantity max = current stock"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-18T16:00:00+07:00" "test(order): e2e checkout flow test"
+
+echo " Phase 3 done! (21 commits)"

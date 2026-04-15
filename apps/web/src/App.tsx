@@ -5,6 +5,7 @@ import Register from './pages/Register';
 import Products from './pages/Products';
 import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
 import AppLayout from './layouts/AppLayout';
@@ -31,6 +32,12 @@ export default function App() {
           <Route path="cart" element={
             <ProtectedRoute>
               <Cart />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="checkout" element={
+            <ProtectedRoute>
+              <Checkout />
             </ProtectedRoute>
           } />
           
