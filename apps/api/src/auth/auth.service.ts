@@ -1,42 +1,34 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { supabaseAdmin, supabase } from '@amstore/database';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import * as bcrypt from 'bcrypt';
+import { User, UserDocument } from '../schemas/user.schema';
+import { Cart, CartDocument } from '../schemas/cart.schema';
 
 @Injectable()
 export class AuthService {
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(Cart.name) private cartModel: Model<CartDocument>,
+  ) {}
 
-  async validateUser(email: string, password: string) {
-    // Sử dụng Supabase Auth để xác thực
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (authError || !authData.user) {
-      throw new UnauthorizedException('Invalid credentials');
+  async validateUser(email: string, pass: string): Promise<any> {
+    const user = await this.userModel.findOne({ email }).exec();
+    if (user && await bcrypt.compare(pass, user.password)) {
+      const { password, ...result } = user.toObject();
+      return result;
     }
-
-    // Lấy profile từ database
-    const { data: profile } = await supabaseAdmin
-      .from('profiles')
-      .select('*')
-      .eq('id', authData.user.id)
-      .single();
-
-    return {
-      id: authData.user.id,
-      email: authData.user.email,
-      ...profile,
-    };
+    throw new UnauthorizedException('Invalid credentials');
   }
 
   async login(user: any) {
-    const payload = { email: user.email, sub: user.id, role: user.role };
+    const payload = { email: user.email, sub: user._id, role: user.role };
     return {
       access_token: this.jwtService.sign(payload),
       user: {
-        id: user.id,
+        id: user._id,
         email: user.email,
         name: user.name,
         role: user.role,
@@ -45,35 +37,43 @@ export class AuthService {
   }
 
   async register(data: any) {
-    // 1. Tạo user trong Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signUp({
+    const existingUser = await this.userModel.findOne({ email: data.email }).exec();
+    if (existingUser) {
+      throw new BadRequestException('User already exists');
+    }
+
+    const hashedPassword = await bcrypt.hash(data.password, 10);
+    const createdUser = new this.userModel({
       email: data.email,
-      password: data.password,
+      password: hashedPassword,
+      name: data.name,
+      phone: data.phone,
+      address: data.address,
+      role: 'CUSTOMER',
     });
 
-    if (authError) throw new Error(authError.message);
+    const savedUser = await createdUser.save();
 
-    // 2. Tạo profile
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .insert({
-        id: authData.user!.id,
-        email: data.email,
-        name: data.name,
-        phone: data.phone,
-        address: data.address,
-        role: 'CUSTOMER',
-      })
-      .select()
-      .single();
+    const createdCart = new this.cartModel({
+      user: savedUser._id,
+    });
+    await createdCart.save();
 
-    if (profileError) throw new Error(profileError.message);
+    const { password, ...result } = savedUser.toObject();
+    return result;
+  }
 
-    // 3. Tạo cart cho user mới
-    await supabaseAdmin
-      .from('carts')
-      .insert({ user_id: authData.user!.id });
+  async getProfile(userId: string) {
+    const user = await this.userModel.findById(userId).exec();
+    if (!user) throw new BadRequestException('User not found');
+    const { password, ...result } = user.toObject();
+    return result;
+  }
 
-    return profile;
+  async updateProfile(userId: string, data: any) {
+    const updatedUser = await this.userModel.findByIdAndUpdate(userId, data, { new: true }).exec();
+    if (!updatedUser) throw new BadRequestException('User not found');
+    const { password, ...result } = updatedUser.toObject();
+    return result;
   }
 }
