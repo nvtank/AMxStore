@@ -1,0 +1,48 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import mongoose, { Document } from 'mongoose';
+
+export type ProductDocument = Product & Document;
+
+@Schema({ timestamps: true })
+export class Product {
+  @Prop({ required: true })
+  name!: string;
+
+  @Prop()
+  description?: string;
+
+  @Prop({ required: true })
+  price!: number;
+
+  @Prop()
+  skill_level?: string;
+
+  @Prop()
+  brand?: string;
+
+  @Prop()
+  image_url?: string;
+
+  @Prop()
+  weight?: string;
+
+  @Prop()
+  grip_size?: string;
+
+  @Prop()
+  balance_point?: string;
+
+  @Prop()
+  shaft_flexibility?: string;
+
+  @Prop()
+  max_tension?: number;
+
+  @Prop({ default: true })
+  is_active!: boolean;
+
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Category' })
+  category!: mongoose.Types.ObjectId;
+}
+
+export const ProductSchema = SchemaFactory.createForClass(Product);
