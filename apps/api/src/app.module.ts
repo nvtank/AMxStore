@@ -1,15 +1,37 @@
-import { Module } from '@nestjs/common';
+import { Module, Logger } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { ProductsModule } from './product/products.module';
+import { CartModule } from './cart/cart.module';
+import { OrderModule } from './order/order.module';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    PrismaModule,
+    MongooseModule.forRootAsync({
+      useFactory: () => ({
+        uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/amstore',
+        connectionFactory: (connection) => {
+          if (connection.readyState === 1) {
+            Logger.log('🚀 Đã kết nối thành công tới MongoDB!', 'MongooseModule');
+          }
+          connection.on('connected', () => {
+            Logger.log('🚀 Đã kết nối thành công tới MongoDB!', 'MongooseModule');
+          });
+          connection.on('error', (err: any) => {
+            Logger.error('❌ Lỗi kết nối MongoDB:', err, 'MongooseModule');
+          });
+          return connection;
+        },
+      }),
+    }),
     AuthModule,
+    ProductsModule,
+    CartModule,
+    OrderModule,
   ],
   controllers: [AppController],
   providers: [AppService],
