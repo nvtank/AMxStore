@@ -50,14 +50,6 @@ export default function AuthScreen() {
     }
   };
 
-  const handleGoogleAuth = () => {
-    console.log('Google Auth');
-  };
-
-  const handleGithubAuth = () => {
-    console.log('Github Auth');
-  };
-  
   return (
     <SafeAreaView className="flex-1 bg-blue-50">
       <KeyboardAvoidingView
@@ -129,31 +121,6 @@ export default function AuthScreen() {
             </TouchableOpacity>
           </View>
 
-          <View className="flex-row items-center mb-6">
-            <View className="flex-1 h-[1px] bg-gray-200" />
-            <Text className="text-gray-400 px-4 text-sm">Or continue with</Text>
-            <View className="flex-1 h-[1px] bg-gray-200" />
-          </View>
-
-          <View className="flex-row justify-between mb-8">
-            <TouchableOpacity
-              className="flex-1 flex-row items-center justify-center bg-white border border-gray-200 rounded-xl p-3.5 mx-2"
-              onPress={handleGoogleAuth}
-            >
-              <Text className="text-gray-700 text-[15px] font-semibold ml-2">
-                Google
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-1 flex-row items-center justify-center bg-white border border-gray-200 rounded-xl p-3.5 mx-2"
-              onPress={handleGithubAuth}
-            >
-              <Text className="text-gray-700 text-[15px] font-semibold ml-2">
-                GitHub
-              </Text>
-            </TouchableOpacity>
-          </View>
 
           <View className="flex-row justify-center items-center">
             <Text className="text-gray-500 text-[15px]">
