@@ -6,6 +6,9 @@ import { AuthModule } from './auth/auth.module';
 import { ProductsModule } from './product/products.module';
 import { CartModule } from './cart/cart.module';
 import { OrderModule } from './order/order.module';
+import { ReviewModule } from './review/review.module';
+import { VoucherModule } from './voucher/voucher.module';
+import { WishlistModule } from './wishlist/wishlist.module';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
@@ -32,6 +35,9 @@ import { ConfigModule } from '@nestjs/config';
     ProductsModule,
     CartModule,
     OrderModule,
+    ReviewModule,
+    VoucherModule,
+    WishlistModule,
   ],
   controllers: [AppController],
   providers: [AppService],
