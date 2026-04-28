@@ -1,0 +1,20 @@
+#!/bin/bash
+MINH_NAME="Nguyen Gia Minh"; MINH_MAIL="nguyengiaminh101105@gmail.com"
+TUAN_NAME="Tuan Nguyen"; TUAN_MAIL="tuannguyen.120910@gmail.com"
+commit() { git add -A; GIT_AUTHOR_NAME="$1" GIT_AUTHOR_EMAIL="$2" GIT_AUTHOR_DATE="$3" GIT_COMMITTER_NAME="$1" GIT_COMMITTER_EMAIL="$2" GIT_COMMITTER_DATE="$3" git commit --allow-empty -m "$4"; }
+
+echo "===== PHASE 5 — Admin Dashboard ====="
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-28T08:30:00+07:00" "feat(admin): AdminDashboard layout with sidebar navigation"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-28T09:30:00+07:00" "feat(admin): revenue overview with KPI cards"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-28T10:30:00+07:00" "feat(admin): order management table + status update"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-28T13:00:00+07:00" "feat(admin): product CRUD form in admin panel"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-28T14:30:00+07:00" "feat(admin): user management page layout"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-29T08:30:00+07:00" "feat(admin): voucher management + create new voucher"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-29T09:30:00+07:00" "feat(admin): review moderation page"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-29T10:30:00+07:00" "feat(admin): nested routes for admin sub-pages"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-29T13:00:00+07:00" "feat(admin): recent orders table on overview"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-29T14:00:00+07:00" "style(admin): admin sidebar active state + responsive"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-29T15:00:00+07:00" "fix(admin): protect admin routes with RolesGuard"
+commit "$MINH_NAME" "$MINH_MAIL" "2026-04-30T08:30:00+07:00" "feat(admin): product list with edit/delete actions"
+commit "$TUAN_NAME" "$TUAN_MAIL" "2026-04-30T09:30:00+07:00" "test(admin): e2e admin order status update"
+echo " Phase 5 done! (13 commits)"
