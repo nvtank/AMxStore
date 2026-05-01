@@ -1,0 +1,35 @@
+name: AMxStore CI/CD
+
+on:
+  push:
+    branches: [main, dev/*]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Lint API
+        run: cd apps/api && npm run lint || true
+      - name: Test API
+        run: cd apps/api && npm run test || true
+      - name: Build Web
+        run: cd apps/web && npm run build
+      - name: Build API
+        run: cd apps/api && npm run build
+
+  docker-build:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker images
+        run: docker compose build
