@@ -7,23 +7,37 @@ import {
   SafeAreaView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
+import { login, register as registerUser } from '../services/auth';
 
-export default function AuthScreen() {
+export default function AuthScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const toggleAuthMode = () => {
     setIsLogin(!isLogin);
+    setError('');
   };
 
-  const handleAuth = () => {
-    if (isLogin) {
-      console.log('Logging in with:', email, password);
-    } else {
-      console.log('Registering with:', name, email, password);
+  const handleAuth = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      if (isLogin) {
+        await login(email, password);
+      } else {
+        await registerUser(email, password, name);
+      }
+      onLoginSuccess();
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Authentication failed');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -45,11 +59,15 @@ export default function AuthScreen() {
           <Text className="text-3xl font-bold text-blue-900 mb-2 text-center">
             {isLogin ? 'Log In' : 'Sign Up'}
           </Text>
-          <Text className="text-[15px] text-gray-500 mb-8 text-center">
+          <Text className="text-[15px] text-gray-500 mb-6 text-center">
             {isLogin
               ? 'Welcome back!'
               : 'Create a new account to get started.'}
           </Text>
+
+          {error ? (
+            <Text className="text-red-500 text-center mb-4">{error}</Text>
+          ) : null}
 
           <View className="mb-6">
             {!isLogin && (
@@ -88,12 +106,17 @@ export default function AuthScreen() {
             )}
 
             <TouchableOpacity
-              className="bg-blue-600 rounded-xl p-4 items-center shadow-lg shadow-blue-600/30 elevation-sm"
+              className={`bg-blue-600 rounded-xl p-4 items-center shadow-lg shadow-blue-600/30 elevation-sm ${loading ? 'opacity-70' : ''}`}
               onPress={handleAuth}
+              disabled={loading}
             >
-              <Text className="text-white text-base font-bold">
-                {isLogin ? 'Log In' : 'Sign Up'}
-              </Text>
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text className="text-white text-base font-bold">
+                  {isLogin ? 'Log In' : 'Sign Up'}
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
 
