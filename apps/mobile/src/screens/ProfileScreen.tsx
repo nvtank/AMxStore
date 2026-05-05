@@ -1,0 +1,177 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  SafeAreaView,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import apiClient from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { getStoredUser, logout as apiLogout } from '../services/auth';
+
+export default function ProfileScreen({ navigation }: any) {
+  const [user, setUser] = useState<any>(null);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { logout: authLogout, isAuthenticated } = useAuth();
+
+  const fetchProfileData = async () => {
+    try {
+      const storedUser = await getStoredUser();
+      setUser(storedUser);
+
+      const resOrders = await apiClient.get('/orders/my-orders');
+      setOrders(resOrders.data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      if (isAuthenticated) {
+        fetchProfileData();
+      } else {
+        setLoading(false);
+      }
+    }, [isAuthenticated])
+  );
+
+  const handleLogout = async () => {
+    Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất?', [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Đăng xuất',
+        style: 'destructive',
+        onPress: async () => {
+          await apiLogout();
+          authLogout();
+        },
+      },
+    ]);
+  };
+
+  const formatPrice = (price: number) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'PENDING': return 'text-yellow-600 bg-yellow-100';
+      case 'PROCESSING': return 'text-blue-600 bg-blue-100';
+      case 'SHIPPED': return 'text-indigo-600 bg-indigo-100';
+      case 'DELIVERED': return 'text-green-600 bg-green-100';
+      case 'CANCELLED': return 'text-red-600 bg-red-100';
+      default: return 'text-gray-600 bg-gray-100';
+    }
+  };
+
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'PENDING': return 'Chờ xử lý';
+      case 'PROCESSING': return 'Đang xử lý';
+      case 'SHIPPED': return 'Đang giao';
+      case 'DELIVERED': return 'Đã giao';
+      case 'CANCELLED': return 'Đã hủy';
+      default: return status;
+    }
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center bg-gray-50 p-6">
+        <Ionicons name="person-circle-outline" size={80} color="#cbd5e1" className="mb-4" />
+        <Text className="text-xl font-bold text-gray-900 mb-2">Chưa đăng nhập</Text>
+        <Text className="text-gray-500 text-center mb-6">Vui lòng đăng nhập để xem thông tin cá nhân</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center bg-gray-50">
+        <ActivityIndicator size="large" color="#2563eb" />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-gray-50">
+      <View className="bg-white px-5 pt-4 pb-3 border-b border-gray-100 mb-4">
+        <Text className="text-2xl font-bold text-gray-900">Tài khoản</Text>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        {/* Profile Card */}
+        <View className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 items-center mb-6">
+          <View className="w-20 h-20 bg-blue-600 rounded-full items-center justify-center mb-4 shadow-lg shadow-blue-200">
+            <Text className="text-white text-3xl font-black">
+              {(user?.name || user?.email)?.[0]?.toUpperCase()}
+            </Text>
+          </View>
+          <Text className="text-xl font-bold text-gray-900 mb-1">{user?.name || 'Người dùng'}</Text>
+          <Text className="text-sm text-gray-500 mb-4">{user?.email}</Text>
+          <TouchableOpacity 
+            onPress={handleLogout}
+            className="flex-row items-center bg-red-50 px-5 py-2.5 rounded-full"
+          >
+            <Ionicons name="log-out-outline" size={18} color="#ef4444" />
+            <Text className="text-red-500 font-semibold ml-2">Đăng xuất</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Orders Section */}
+        <Text className="text-lg font-bold text-gray-900 mb-4 ml-2 flex-row items-center">
+          <Ionicons name="cube-outline" size={20} color="#2563eb" /> Lịch sử đơn hàng
+        </Text>
+
+        {orders.length === 0 ? (
+          <View className="bg-white rounded-2xl p-8 items-center border border-gray-100">
+            <Ionicons name="receipt-outline" size={48} color="#cbd5e1" className="mb-3" />
+            <Text className="text-gray-500 text-center">Bạn chưa có đơn hàng nào.</Text>
+          </View>
+        ) : (
+          orders.map((order) => (
+            <View key={order._id} className="bg-white rounded-2xl p-5 mb-4 shadow-sm border border-gray-100">
+              <View className="flex-row justify-between items-start mb-4">
+                <View>
+                  <Text className="text-xs text-gray-400 font-mono mb-1">#{order._id?.slice(-8)}</Text>
+                  <Text className="font-semibold text-gray-900">
+                    {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                  </Text>
+                </View>
+                <View className={`px-3 py-1 rounded-full ${getStatusColor(order.status).split(' ')[1]}`}>
+                  <Text className={`text-xs font-bold ${getStatusColor(order.status).split(' ')[0]}`}>
+                    {getStatusText(order.status)}
+                  </Text>
+                </View>
+              </View>
+
+              <View className="mb-4">
+                {order.items?.map((item: any) => (
+                  <View key={item._id} className="flex-row justify-between text-sm py-1 border-b border-gray-50 last:border-0">
+                    <Text className="text-gray-600 flex-1 pr-4" numberOfLines={1}>
+                      {item.quantity}x {item.product?.name || 'Sản phẩm đã bị xóa'}
+                    </Text>
+                    <Text className="font-medium text-gray-900">{formatPrice(item.price * item.quantity)}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View className="pt-3 border-t border-gray-100 flex-row justify-between items-center">
+                <Text className="text-gray-500 font-medium">Tổng thanh toán</Text>
+                <Text className="text-lg font-bold text-blue-600">{formatPrice(order.total_amount)}</Text>
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

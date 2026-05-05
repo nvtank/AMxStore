@@ -11,13 +11,16 @@ import {
 } from 'react-native';
 import { login, register as registerUser } from '../services/auth';
 
-export default function AuthScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
+import { useAuth } from '../context/AuthContext';
+
+export default function AuthScreen() {
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { login: authLogin } = useAuth();
 
   const toggleAuthMode = () => {
     setIsLogin(!isLogin);
@@ -33,9 +36,15 @@ export default function AuthScreen({ onLoginSuccess }: { onLoginSuccess: () => v
       } else {
         await registerUser(email, password, name);
       }
-      onLoginSuccess();
+      authLogin();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Authentication failed');
+      // Log chi tiết để debug
+      console.log('=== AUTH ERROR ===');
+      console.log('Message:', err?.message);
+      console.log('Response status:', err?.response?.status);
+      console.log('Response data:', JSON.stringify(err?.response?.data));
+      console.log('Code:', err?.code);
+      setError(err.response?.data?.message || err?.message || 'Authentication failed');
     } finally {
       setLoading(false);
     }

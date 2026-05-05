@@ -56,4 +56,18 @@ export class ReviewService {
   async moderateReview(reviewId: string, isApproved: boolean) {
     return this.reviewModel.findByIdAndUpdate(reviewId, { isApproved }, { new: true });
   }
+
+  async getAllReviews(page = 1, limit = 20) {
+    const skip = (page - 1) * limit;
+    const reviews = await this.reviewModel
+      .find()
+      .populate('user', 'name email')
+      .populate('product', 'name image_url')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
+    const total = await this.reviewModel.countDocuments();
+    return { data: reviews, total, page, totalPages: Math.ceil(total / limit) };
+  }
 }

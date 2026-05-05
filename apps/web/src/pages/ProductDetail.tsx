@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ShoppingCart, Heart, Star, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import { ShoppingCart, Star, ZoomIn, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../api/axios';
 import { useAuthStore } from '../store/useAuthStore';
+import { useCartStore } from '../store/useCartStore';
+import { toast } from '../store/useToastStore';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -11,7 +13,9 @@ export default function ProductDetail() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [isWishlisted, setIsWishlisted] = useState(false);
   const { user } = useAuthStore();
+  const { fetchCartCount } = useCartStore();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -20,7 +24,14 @@ export default function ProductDetail() {
       setSelectedImage(0);
       setQuantity(1);
     });
-  }, [id]);
+
+    if (user && id) {
+      api.get('/wishlist').then(res => {
+        const inWishlist = res.data?.products?.some((p: any) => p._id === id);
+        setIsWishlisted(inWishlist);
+      }).catch(console.error);
+    }
+  }, [id, user]);
 
   const addToCart = async () => {
     if (!user) {
@@ -30,11 +41,30 @@ export default function ProductDetail() {
     try {
       setAdding(true);
       await api.post('/cart/add', { productId: id, quantity });
-      alert('Đã thêm sản phẩm vào giỏ hàng!');
+      await fetchCartCount();
+      toast.success('Đã thêm sản phẩm vào giỏ hàng!');
     } catch {
-      alert('Có lỗi xảy ra!');
+      toast.error('Có lỗi xảy ra!');
     } finally {
       setAdding(false);
+    }
+  };
+
+  const toggleWishlist = async () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    try {
+      await api.post(`/wishlist/toggle/${id}`);
+      setIsWishlisted(!isWishlisted);
+      if (!isWishlisted) {
+        toast.success('Đã thêm vào danh sách yêu thích');
+      } else {
+        toast.info('Đã xóa khỏi danh sách yêu thích');
+      }
+    } catch {
+      toast.error('Có lỗi xảy ra!');
     }
   };
 
@@ -67,26 +97,67 @@ export default function ProductDetail() {
       <div className="bg-white rounded-3xl shadow-sm border overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2">
           {/* Image Gallery */}
-          <div className="bg-gray-50 p-6">
+          <div className="bg-gray-50 p-6 relative">
+             <button
+                onClick={toggleWishlist}
+                className="absolute top-8 right-8 z-10 p-3 bg-white/80 backdrop-blur-sm rounded-full shadow-sm hover:bg-white transition-colors"
+              >
+                <Heart
+                  className={`w-6 h-6 ${isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-400'}`}
+                />
+              </button>
             <div
-              className="relative aspect-square rounded-2xl overflow-hidden cursor-zoom-in mb-4"
+              className="relative aspect-square rounded-2xl overflow-hidden cursor-zoom-in mb-4 group"
               onClick={() => setIsZoomed(!isZoomed)}
             >
-              <img
-                src={images[selectedImage]}
-                alt={product.name}
-                className={`w-full h-full object-contain transition-transform duration-300 ${
-                  isZoomed ? 'scale-150' : 'scale-100'
-                }`}
-              />
-              <div className="absolute top-3 right-3 p-2 bg-white/80 rounded-full">
+              <div 
+                className="flex w-full h-full transition-transform duration-500 ease-out" 
+                style={{ transform: `translateX(-${selectedImage * 100}%)` }}
+              >
+                {images.map((img: string, idx: number) => (
+                  <div key={idx} className="w-full h-full shrink-0 flex items-center justify-center bg-white">
+                    <img
+                      src={img}
+                      alt={`${product.name} - ${idx + 1}`}
+                      className={`w-full h-full object-contain transition-transform duration-300 ${
+                        isZoomed && selectedImage === idx ? 'scale-150' : 'scale-100'
+                      }`}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedImage(prev => prev === 0 ? images.length - 1 : prev - 1);
+                    }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 text-gray-800 shadow-md hover:bg-white transition-all opacity-0 group-hover:opacity-100 z-10"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedImage(prev => prev === images.length - 1 ? 0 : prev + 1);
+                    }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 text-gray-800 shadow-md hover:bg-white transition-all opacity-0 group-hover:opacity-100 z-10"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
+              <div className="absolute bottom-3 right-3 p-2 bg-white/80 rounded-full z-10 pointer-events-none">
                 <ZoomIn className="w-4 h-4 text-gray-500" />
               </div>
             </div>
 
             {/* Thumbnails */}
             {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto">
+              <div className="flex gap-2 overflow-x-auto pb-2">
                 {images.map((img: string, idx: number) => (
                   <button
                     key={idx}
@@ -202,7 +273,7 @@ export default function ProductDetail() {
               <button
                 onClick={addToCart}
                 disabled={adding || isOutOfStock}
-                className="flex-1 bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 rounded-xl font-bold text-lg hover:opacity-90 transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
               >
                 <ShoppingCart className="w-5 h-5" />
                 {isOutOfStock ? 'Hết hàng' : adding ? 'Đang thêm...' : 'Thêm vào giỏ hàng'}
@@ -255,11 +326,13 @@ export default function ProductDetail() {
                 to={`/products/${p._id}`}
                 className="bg-white rounded-xl border p-3 hover:shadow-lg transition group"
               >
-                <img
-                  src={p.image_url}
-                  alt={p.name}
-                  className="w-full aspect-square object-cover rounded-lg mb-2 group-hover:scale-105 transition-transform"
-                />
+                <div className="aspect-square rounded-lg overflow-hidden mb-2 bg-gray-50">
+                  <img
+                    src={p.image_url}
+                    alt={p.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                </div>
                 <p className="text-sm font-medium text-gray-900 line-clamp-2">{p.name}</p>
                 <p className="text-sm font-bold text-blue-600 mt-1">{formatPrice(p.price)}</p>
               </Link>

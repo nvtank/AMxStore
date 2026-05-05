@@ -32,6 +32,13 @@ export class ReviewController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
+  @Get()
+  getAllReviews(@Query('page') page?: number, @Query('limit') limit?: number) {
+    return this.reviewService.getAllReviews(page, limit);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
   @Post(':id/moderate')
   moderate(@Param('id') id: string, @Body('isApproved') isApproved: boolean) { return this.reviewService.moderateReview(id, isApproved); }
 }

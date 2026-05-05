@@ -102,8 +102,22 @@ export class AuthService {
     });
     await createdCart.save();
 
-    const { password, ...result } = savedUser.toObject();
-    return result;
+    // Return tokens just like login so mobile/web clients can auto-login
+    const userObj = savedUser.toObject();
+    const { password, ...userWithoutPassword } = userObj;
+    const tokens = this.generateTokens(userWithoutPassword);
+    const hashedRefreshToken = await bcrypt.hash(tokens.refresh_token, 10);
+    await this.userModel.findByIdAndUpdate(savedUser._id, { refreshToken: hashedRefreshToken });
+
+    return {
+      ...tokens,
+      user: {
+        id: savedUser._id,
+        email: savedUser.email,
+        name: savedUser.name,
+        role: savedUser.role,
+      },
+    };
   }
 
   async logout(userId: string) {
@@ -123,5 +137,16 @@ export class AuthService {
     if (!updatedUser) throw new BadRequestException('User not found');
     const { password, refreshToken, ...result } = updatedUser.toObject();
     return result;
+  }
+
+  async getAllUsers() {
+    const users = await this.userModel.find().select('-password -refreshToken').sort({ createdAt: -1 }).exec();
+    return users;
+  }
+
+  async updateUserRole(userId: string, role: string) {
+    const updatedUser = await this.userModel.findByIdAndUpdate(userId, { role }, { new: true }).select('-password -refreshToken').exec();
+    if (!updatedUser) throw new BadRequestException('User not found');
+    return updatedUser;
   }
 }

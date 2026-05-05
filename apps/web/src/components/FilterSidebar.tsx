@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import api from '../api/axios';
 
 interface FilterSidebarProps {

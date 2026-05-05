@@ -10,14 +10,13 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import apiClient from '../services/api';
-import { logout } from '../services/auth';
+import { logout as apiLogout } from '../services/auth';
+import { useAuth } from '../context/AuthContext';
 
-interface HomeScreenProps {
-  onLogout: () => void;
-}
-
-export default function HomeScreen({ onLogout }: HomeScreenProps) {
+export default function HomeScreen() {
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -25,6 +24,9 @@ export default function HomeScreen({ onLogout }: HomeScreenProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+
+  const navigation = useNavigation<any>();
+  const { logout: authLogout } = useAuth();
 
   const fetchProducts = useCallback(async (pageNum: number = 1, categoryId?: string | null) => {
     try {
@@ -59,7 +61,7 @@ export default function HomeScreen({ onLogout }: HomeScreenProps) {
   useEffect(() => {
     fetchCategories();
     fetchProducts(1);
-  }, []);
+  }, [fetchProducts]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -82,8 +84,8 @@ export default function HomeScreen({ onLogout }: HomeScreenProps) {
   };
 
   const handleLogout = async () => {
-    await logout();
-    onLogout();
+    await apiLogout();
+    authLogout();
   };
 
   const formatPrice = (price: number) =>
@@ -93,6 +95,7 @@ export default function HomeScreen({ onLogout }: HomeScreenProps) {
     <TouchableOpacity
       className="flex-1 bg-white rounded-2xl m-1.5 shadow-sm border border-gray-100 overflow-hidden"
       activeOpacity={0.7}
+      onPress={() => navigation.navigate('ProductDetail', { productId: item._id })}
     >
       <View className="relative">
         <Image
@@ -135,12 +138,27 @@ export default function HomeScreen({ onLogout }: HomeScreenProps) {
     <SafeAreaView className="flex-1 bg-gray-50">
       {/* Header */}
       <View className="bg-white px-5 pt-4 pb-3 border-b border-gray-100">
-        <View className="flex-row justify-between items-center mb-3">
-          <Text className="text-2xl font-bold text-gray-900">AMxStore</Text>
-          <TouchableOpacity onPress={handleLogout} className="bg-red-50 rounded-xl px-4 py-2">
-            <Text className="text-red-500 font-semibold text-sm">Đăng xuất</Text>
+        <View className="flex-row justify-between items-center mb-4">
+          <View className="flex-row items-center">
+            <View className="w-8 h-8 bg-blue-600 rounded-lg items-center justify-center mr-2">
+              <Text className="text-white font-black text-sm">A</Text>
+            </View>
+            <Text className="text-2xl font-bold text-gray-900">AMxStore</Text>
+          </View>
+          <TouchableOpacity onPress={handleLogout} className="p-2">
+            <Ionicons name="log-out-outline" size={24} color="#ef4444" />
           </TouchableOpacity>
         </View>
+
+        {/* Search Bar - Navigate to SearchScreen */}
+        <TouchableOpacity 
+          className="flex-row items-center bg-gray-100 rounded-xl px-4 py-3 mb-4"
+          onPress={() => navigation.navigate('Search')}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="search-outline" size={20} color="#9ca3af" />
+          <Text className="text-gray-500 ml-2 font-medium">Tìm kiếm sản phẩm...</Text>
+        </TouchableOpacity>
 
         {/* Category Tabs */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-1">
@@ -183,7 +201,7 @@ export default function HomeScreen({ onLogout }: HomeScreenProps) {
           numColumns={2}
           renderItem={renderProduct}
           keyExtractor={item => item._id}
-          contentContainerStyle={{ padding: 8 }}
+          contentContainerStyle={{ padding: 8, paddingBottom: 20 }}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#2563eb']} />
           }

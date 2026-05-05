@@ -9,8 +9,11 @@ import {
   FlatList,
   ActivityIndicator,
   SafeAreaView,
+  Alert,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import apiClient from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -20,11 +23,16 @@ export default function ProductDetailScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [isWishlisted, setIsWishlisted] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     fetchProduct();
-  }, [productId]);
+    if (isAuthenticated) {
+      checkWishlist();
+    }
+  }, [productId, isAuthenticated]);
 
   const fetchProduct = async () => {
     try {
@@ -37,12 +45,43 @@ export default function ProductDetailScreen({ route, navigation }: any) {
     }
   };
 
+  const checkWishlist = async () => {
+    try {
+      const res = await apiClient.get('/wishlist');
+      const inWishlist = res.data?.products?.some((p: any) => p._id === productId);
+      setIsWishlisted(inWishlist);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const toggleWishlist = async () => {
+    if (!isAuthenticated) {
+      Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để sử dụng tính năng này');
+      return;
+    }
+    try {
+      await apiClient.post(`/wishlist/toggle/${productId}`);
+      setIsWishlisted(!isWishlisted);
+      Alert.alert(
+        'Thành công',
+        !isWishlisted ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích'
+      );
+    } catch (err) {
+      Alert.alert('Lỗi', 'Không thể thao tác');
+    }
+  };
+
   const addToCart = async () => {
+    if (!isAuthenticated) {
+      Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để thêm vào giỏ hàng');
+      return;
+    }
     try {
       await apiClient.post('/cart/add', { productId, quantity });
-      // Show success feedback
-    } catch (err) {
-      console.error(err);
+      Alert.alert('Thành công', 'Đã thêm sản phẩm vào giỏ hàng!');
+    } catch (err: any) {
+      Alert.alert('Lỗi', err.response?.data?.message || 'Không thể thêm vào giỏ hàng');
     }
   };
 
@@ -71,6 +110,23 @@ export default function ProductDetailScreen({ route, navigation }: any) {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
+      {/* Header */}
+      <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-100">
+        <TouchableOpacity onPress={() => navigation.goBack()} className="p-2">
+          <Ionicons name="arrow-back" size={24} color="#374151" />
+        </TouchableOpacity>
+        <Text className="text-lg font-bold text-gray-900 line-clamp-1 flex-1 text-center px-4" numberOfLines={1}>
+          {product.name}
+        </Text>
+        <TouchableOpacity onPress={toggleWishlist} className="p-2">
+          <Ionicons 
+            name={isWishlisted ? "heart" : "heart-outline"} 
+            size={24} 
+            color={isWishlisted ? "#ef4444" : "#374151"} 
+          />
+        </TouchableOpacity>
+      </View>
+
       <ScrollView>
         {/* Image Carousel */}
         <FlatList
@@ -161,18 +217,18 @@ export default function ProductDetailScreen({ route, navigation }: any) {
             <View className="flex-row items-center border border-gray-200 rounded-xl overflow-hidden">
               <TouchableOpacity
                 onPress={() => setQuantity(Math.max(1, quantity - 1))}
-                className="px-4 py-3"
+                className="px-4 py-3 bg-gray-50 active:bg-gray-100"
               >
-                <Text className="text-lg font-medium">-</Text>
+                <Text className="text-lg font-medium text-gray-700">-</Text>
               </TouchableOpacity>
-              <Text className="px-4 py-3 font-medium border-x border-gray-200 min-w-[50px] text-center">
+              <Text className="px-4 py-3 font-medium border-x border-gray-200 min-w-[50px] text-center text-gray-900">
                 {quantity}
               </Text>
               <TouchableOpacity
                 onPress={() => setQuantity(Math.min(product.stock || 99, quantity + 1))}
-                className="px-4 py-3"
+                className="px-4 py-3 bg-gray-50 active:bg-gray-100"
               >
-                <Text className="text-lg font-medium">+</Text>
+                <Text className="text-lg font-medium text-gray-700">+</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -180,16 +236,17 @@ export default function ProductDetailScreen({ route, navigation }: any) {
       </ScrollView>
 
       {/* Bottom Bar */}
-      <View className="border-t border-gray-100 p-4 flex-row gap-3">
+      <View className="border-t border-gray-100 p-4 flex-row gap-3 bg-white">
         <TouchableOpacity
           onPress={addToCart}
           disabled={product.stock <= 0}
-          className={`flex-1 rounded-xl py-4 items-center ${
+          className={`flex-1 rounded-xl py-4 items-center flex-row justify-center shadow-sm ${
             product.stock <= 0 ? 'bg-gray-300' : 'bg-blue-600'
           }`}
         >
+          <Ionicons name="cart" size={20} color="white" style={{ marginRight: 8 }} />
           <Text className="text-white font-bold text-base">
-            {product.stock <= 0 ? 'Hết hàng' : '🛒 Thêm vào giỏ hàng'}
+            {product.stock <= 0 ? 'Hết hàng' : 'Thêm vào giỏ hàng'}
           </Text>
         </TouchableOpacity>
       </View>

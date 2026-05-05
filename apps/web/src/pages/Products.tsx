@@ -2,10 +2,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../api/axios';
+import { useAuthStore } from '../store/useAuthStore';
 import ProductCard from '../components/ProductCard';
 import FilterSidebar from '../components/FilterSidebar';
 import SearchBar from '../components/SearchBar';
 import SkeletonCard from '../components/SkeletonCard';
+import { toast } from '../store/useToastStore';
 
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -13,6 +15,8 @@ export default function Products() {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [wishlistedIds, setWishlistedIds] = useState<Set<string>>(new Set());
+  const { user } = useAuthStore();
 
   const filters = {
     page: Number(searchParams.get('page')) || 1,
@@ -42,9 +46,36 @@ export default function Products() {
     }
   }, [searchParams]);
 
+  const fetchWishlist = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await api.get('/wishlist');
+      const ids = new Set<string>((res.data?.products || []).map((p: any) => p._id));
+      setWishlistedIds(ids);
+    } catch { /* silent fail */ }
+  }, [user]);
+
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  useEffect(() => {
+    fetchWishlist();
+  }, [fetchWishlist]);
+
+  const handleAddToWishlist = async (productId: string) => {
+    if (!user) { toast.info('Vui lòng đăng nhập để yêu thích sản phẩm'); return; }
+    try {
+      await api.post(`/wishlist/toggle/${productId}`);
+      setWishlistedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(productId)) { next.delete(productId); toast.info('Đã xóa khỏi yêu thích'); }
+        else { next.add(productId); toast.success('Đã thêm vào yêu thích ❤️'); }
+        return next;
+      });
+    } catch { toast.error('Không thể cập nhật yêu thích'); }
+  };
+
 
   const handleFilterChange = (newFilters: any) => {
     const params = new URLSearchParams();
@@ -104,7 +135,12 @@ export default function Products() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                 {products.map((product) => (
-                  <ProductCard key={product._id} product={product} />
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    onAddToWishlist={handleAddToWishlist}
+                    isWishlisted={wishlistedIds.has(product._id)}
+                  />
                 ))}
               </div>
 

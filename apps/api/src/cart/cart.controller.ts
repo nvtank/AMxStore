@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request, HttpCode } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { JwtAuthGuard } from '../auth/auth.controller';
 
@@ -28,6 +28,23 @@ export class CartController {
 
   @Delete('remove/:productId')
   removeItem(@Request() req: any, @Param('productId') productId: string) {
+    return this.cartService.removeItem(req.user._id, productId);
+  }
+
+  // Mobile-compatible: POST /cart/update
+  @Post('update')
+  @HttpCode(200)
+  updateQuantityPost(
+    @Request() req: any,
+    @Body() body: { productId: string; quantity: number },
+  ) {
+    return this.cartService.updateItemQuantity(req.user._id, body.productId, body.quantity);
+  }
+
+  // Mobile-compatible: POST /cart/remove
+  @Post('remove')
+  @HttpCode(200)
+  removeItemPost(@Request() req: any, @Body('productId') productId: string) {
     return this.cartService.removeItem(req.user._id, productId);
   }
 

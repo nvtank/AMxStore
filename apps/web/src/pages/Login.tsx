@@ -1,66 +1,149 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { Eye, EyeOff, Mail, Lock, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
 import { useAuthStore } from '../store/useAuthStore';
+import { useCartStore } from '../store/useCartStore';
 
 export default function Login() {
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
+  const { fetchCartCount } = useCartStore();
 
   const onSubmit = async (data: any) => {
+    setError('');
     try {
       const res = await api.post('/auth/login', data);
       setAuth(res.data.user, res.data.access_token, res.data.refresh_token);
+      await fetchCartCount();
       navigate('/');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Đăng nhập thất bại');
+      setError(err.response?.data?.message || 'Email hoặc mật khẩu không đúng');
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-10 rounded-2xl shadow-xl">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Đăng nhập tài khoản</h2>
+    <div className="min-h-screen flex">
+      {/* Left – Illustration Panel */}
+      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-blue-600 to-indigo-700 flex-col items-center justify-center p-12 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          {[...Array(12)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute rounded-full bg-white"
+              style={{
+                width: `${Math.random() * 200 + 50}px`,
+                height: `${Math.random() * 200 + 50}px`,
+                top: `${Math.random() * 100}%`,
+                left: `${Math.random() * 100}%`,
+                transform: 'translate(-50%,-50%)',
+              }}
+            />
+          ))}
         </div>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-          {error && <div className="text-red-500 text-sm text-center">{error}</div>}
-          <div className="rounded-md shadow-sm space-y-4">
-            <div>
-              <input
-                {...register('email', { required: 'Vui lòng nhập email' })}
-                type="email"
-                className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                placeholder="Địa chỉ Email"
-              />
-              {errors.email?.message && <p className="text-red-500 text-xs mt-1">{String(errors.email.message)}</p>}
+        <div className="relative z-10 text-center text-white">
+          <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-3xl flex items-center justify-center mx-auto mb-6 border border-white/30">
+            <span className="text-white font-black text-4xl">A</span>
+          </div>
+          <h1 className="text-4xl font-black mb-4">AMxStore</h1>
+          <p className="text-blue-100 text-lg max-w-xs leading-relaxed">
+            Cửa hàng vợt cầu lông chất lượng cao hàng đầu Việt Nam
+          </p>
+          <div className="mt-10 grid grid-cols-3 gap-4 text-center">
+            {[['500+', 'Sản phẩm'], ['10K+', 'Khách hàng'], ['99%', 'Hài lòng']].map(([num, label]) => (
+              <div key={label} className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/20">
+                <p className="text-2xl font-black">{num}</p>
+                <p className="text-blue-200 text-xs mt-1">{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right – Login Form */}
+      <div className="flex-1 flex items-center justify-center bg-white px-6 py-12">
+        <div className="w-full max-w-md">
+          {/* Logo mobile */}
+          <div className="flex items-center gap-3 mb-10 lg:hidden">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center">
+              <span className="text-white font-black text-lg">A</span>
             </div>
-            <div>
-              <input
-                {...register('password', { required: 'Vui lòng nhập mật khẩu' })}
-                type="password"
-                className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                placeholder="Mật khẩu"
-              />
-              {errors.password?.message && <p className="text-red-500 text-xs mt-1">{String(errors.password.message)}</p>}
-            </div>
+            <span className="text-xl font-bold text-gray-900">AMxStore</span>
           </div>
 
-          <div>
+          <h2 className="text-3xl font-black text-gray-900 mb-2">Chào mừng trở lại! 👋</h2>
+          <p className="text-gray-500 mb-8">Đăng nhập để tiếp tục mua sắm</p>
+
+          {error && (
+            <div className="mb-5 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl flex items-center gap-2">
+              <span className="text-red-500">⚠️</span> {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  {...register('email', { required: 'Vui lòng nhập email' })}
+                  type="email"
+                  placeholder="your@email.com"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50 focus:bg-white"
+                />
+              </div>
+              {errors.email?.message && (
+                <p className="text-red-500 text-xs mt-1">{String(errors.email.message)}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Mật khẩu</label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  {...register('password', { required: 'Vui lòng nhập mật khẩu' })}
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  className="w-full pl-10 pr-12 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50 focus:bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {errors.password?.message && (
+                <p className="text-red-500 text-xs mt-1">{String(errors.password.message)}</p>
+              )}
+            </div>
+
             <button
               type="submit"
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none"
+              disabled={isSubmitting}
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-200 disabled:opacity-60"
             >
-              Đăng nhập
+              {isSubmitting ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>Đăng nhập <ArrowRight className="w-4 h-4" /></>
+              )}
             </button>
-          </div>
-          <div className="text-sm text-center">
-            Chưa có tài khoản? <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">Đăng ký ngay</Link>
-          </div>
-        </form>
+          </form>
+
+          <p className="mt-8 text-center text-sm text-gray-500">
+            Chưa có tài khoản?{' '}
+            <Link to="/register" className="font-bold text-blue-600 hover:text-blue-700">
+              Đăng ký ngay
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

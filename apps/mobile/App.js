@@ -1,22 +1,37 @@
 import './global.css';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
-import AuthScreen from './src/screens/AuthScreen';
-import HomeScreen from './src/screens/HomeScreen';
+import { View, ActivityIndicator } from 'react-native';
+import AppNavigator from './src/navigation/AppNavigator';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
 
-export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+function Root() {
+  const { isAuthenticated, isLoading, logout } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f9fafb' }}>
+        <ActivityIndicator size="large" color="#2563eb" />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="auto" />
-      {isAuthenticated ? (
-        <HomeScreen onLogout={() => setIsAuthenticated(false)} />
-      ) : (
-        <AuthScreen onLoginSuccess={() => setIsAuthenticated(true)} />
-      )}
+      <AppNavigator 
+        isAuthenticated={isAuthenticated} 
+        onLogout={logout} 
+      />
     </View>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Root />
+    </AuthProvider>
   );
 }

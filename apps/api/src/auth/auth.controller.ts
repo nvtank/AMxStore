@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Request, Get, Put, UnauthorizedException, Injectable } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Request, Get, Put, Patch, Param, UnauthorizedException, Injectable } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthGuard } from '@nestjs/passport';
 import { RegisterDto } from './dto/register.dto';
@@ -44,5 +44,19 @@ export class AuthController {
     @Put('profile')
     updateProfile(@Request() req: any, @Body() updateDto: any) {
         return this.authService.updateProfile(req.user._id, updateDto);
+    }
+
+    @UseGuards(JwtAuthGuard, )
+    @Get('users')
+    getAllUsers(@Request() req: any) {
+        if (req.user.role !== 'ADMIN') throw new UnauthorizedException('Không có quyền truy cập');
+        return this.authService.getAllUsers();
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Patch('users/:id/role')
+    updateUserRole(@Request() req: any, @Param('id') id: string, @Body('role') role: string) {
+        if (req.user.role !== 'ADMIN') throw new UnauthorizedException('Không có quyền truy cập');
+        return this.authService.updateUserRole(id, role);
     }
 }

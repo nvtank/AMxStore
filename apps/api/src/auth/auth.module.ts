@@ -11,9 +11,11 @@ import { Cart, CartSchema } from '../schemas/cart.schema';
 @Module({
     imports: [
         PassportModule,
-        JwtModule.register({
-            secret: process.env.JWT_SECRET || 'secret',
-            signOptions: { expiresIn: '1d' },
+        JwtModule.registerAsync({
+            useFactory: () => ({
+                secret: process.env.JWT_SECRET || 'secret',
+                signOptions: { expiresIn: '15m' },
+            }),
         }),
         MongooseModule.forFeature([
             { name: User.name, schema: UserSchema },

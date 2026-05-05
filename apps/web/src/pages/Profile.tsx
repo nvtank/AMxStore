@@ -1,109 +1,178 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Package } from 'lucide-react';
+import { Package, User, Phone, MapPin, Save } from 'lucide-react';
 import api from '../api/axios';
 import { useAuthStore } from '../store/useAuthStore';
+import { toast } from '../store/useToastStore';
+
+const STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  PENDING: { label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800' },
+  PROCESSING: { label: 'Đang xử lý', color: 'bg-blue-100 text-blue-800' },
+  SHIPPED: { label: 'Đang giao', color: 'bg-indigo-100 text-indigo-800' },
+  DELIVERED: { label: 'Đã giao', color: 'bg-green-100 text-green-800' },
+  CANCELLED: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' },
+};
 
 export default function Profile() {
   const { user, updateUser } = useAuthStore();
-  const { register, handleSubmit, reset } = useForm({
+  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm({
     defaultValues: { name: user?.name, phone: user?.phone, shipping_address: user?.shipping_address }
   });
   const [orders, setOrders] = useState<any[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
 
   useEffect(() => {
-    // Reset form when user info is loaded
     reset({ name: user?.name, phone: user?.phone, shipping_address: user?.shipping_address });
-    
-    // Fetch orders
-    api.get('/orders/my-orders').then(res => setOrders(res.data));
+    api.get('/orders/my-orders')
+      .then((res) => setOrders(res.data))
+      .catch(() => setOrders([]))
+      .finally(() => setLoadingOrders(false));
   }, [user, reset]);
 
   const onSubmit = async (data: any) => {
     try {
       const res = await api.put('/auth/profile', data);
       updateUser(res.data);
-      alert('Cập nhật thành công!');
+      toast.success('Cập nhật thông tin thành công!');
     } catch {
-      alert('Lỗi cập nhật');
+      toast.error('Lỗi khi cập nhật thông tin');
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'PENDING': return 'bg-yellow-100 text-yellow-800';
-      case 'SHIPPED': return 'bg-blue-100 text-blue-800';
-      case 'DELIVERED': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
+  const formatPrice = (p: number) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div className="lg:col-span-1 border rounded-3xl bg-white p-8 shadow-sm h-fit">
-        <h2 className="text-2xl font-bold mb-6 text-gray-900">Thông Tin Cá Nhân</h2>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input type="text" value={user?.email} disabled className="w-full border p-2 rounded bg-gray-100 text-gray-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Họ Tên</label>
-            <input {...register('name')} className="w-full border p-2 rounded focus:ring-blue-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Số điện thoại</label>
-            <input {...register('phone')} className="w-full border p-2 rounded focus:ring-blue-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Địa chỉ giao hàng</label>
-            <textarea {...register('shipping_address')} className="w-full border p-2 rounded focus:ring-blue-500" rows={3} />
-          </div>
-          <button type="submit" className="w-full bg-gray-900 text-white p-3 rounded font-medium hover:bg-gray-800">
-            Lưu thay đổi
-          </button>
-        </form>
-      </div>
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold text-gray-900">Trang cá nhân</h1>
 
-      <div className="lg:col-span-2 border rounded-3xl bg-white p-8 shadow-sm">
-        <h2 className="text-2xl font-bold mb-6 text-gray-900 flex items-center gap-2">
-          <Package /> Trạng Thái Đơn Hàng
-        </h2>
-        {orders.length === 0 ? (
-          <p className="text-gray-500">Bạn chưa có đơn hàng nào.</p>
-        ) : (
-          <div className="space-y-4">
-            {orders.map((order) => (
-              <div key={order._id} className="border rounded-xl p-5 hover:bg-gray-50 transition border-gray-100 shadow-sm">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <span className="text-xs text-gray-500">Mã đơn: {order._id}</span>
-                    <p className="font-semibold text-gray-900">{new Date(order.createdAt).toLocaleDateString('vi-VN')}</p>
-                  </div>
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${getStatusColor(order.status)}`}>
-                    {order.status}
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  {order.items.map((item: any) => (
-                    <div key={item._id} className="flex justify-between text-sm text-gray-600">
-                      <span>{item.quantity} x {item.product?.name || 'Sản phẩm đã bị xóa'}</span>
-                      <span className="font-medium text-gray-900">
-                        {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(item.price * item.quantity)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 pt-4 border-t flex justify-between font-bold text-gray-900">
-                  <span>Tổng tiền</span>
-                  <span className="text-blue-600">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total_amount)}
-                  </span>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Profile Form */}
+        <div className="lg:col-span-1">
+          <div className="bg-white rounded-3xl border shadow-sm p-8">
+            {/* Avatar */}
+            <div className="flex flex-col items-center mb-8">
+              <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mb-4 shadow-lg shadow-blue-200">
+                <span className="text-white text-3xl font-black">
+                  {(user?.name || user?.email)?.[0]?.toUpperCase()}
+                </span>
               </div>
-            ))}
+              <p className="font-bold text-gray-900">{user?.name || 'Người dùng'}</p>
+              <p className="text-sm text-gray-500">{user?.email}</p>
+              <span className={`mt-2 px-3 py-1 rounded-full text-xs font-bold ${user?.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                {user?.role === 'ADMIN' ? '👑 Admin' : '👤 Khách hàng'}
+              </span>
+            </div>
+
+            <h2 className="text-lg font-bold text-gray-900 mb-5">Thông tin cá nhân</h2>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email</label>
+                <input
+                  value={user?.email || ''}
+                  disabled
+                  className="w-full border border-gray-100 rounded-xl p-3 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  <User className="inline w-3.5 h-3.5 mr-1" />
+                  Họ tên
+                </label>
+                <input
+                  {...register('name')}
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  placeholder="Nguyễn Văn A"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  <Phone className="inline w-3.5 h-3.5 mr-1" />
+                  Số điện thoại
+                </label>
+                <input
+                  {...register('phone')}
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  placeholder="0909 123 456"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  <MapPin className="inline w-3.5 h-3.5 mr-1" />
+                  Địa chỉ giao hàng
+                </label>
+                <textarea
+                  {...register('shipping_address')}
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none"
+                  rows={3}
+                  placeholder="123 Đường ABC, Quận 1, TP.HCM"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 shadow-md shadow-blue-200 disabled:opacity-60"
+              >
+                <Save className="w-4 h-4" />
+                {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </button>
+            </form>
           </div>
-        )}
+        </div>
+
+        {/* Orders */}
+        <div className="lg:col-span-2">
+          <div className="bg-white rounded-3xl border shadow-sm p-8">
+            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2 mb-6">
+              <Package className="w-5 h-5 text-blue-600" />
+              Lịch sử đơn hàng
+            </h2>
+
+            {loadingOrders ? (
+              <div className="space-y-4 animate-pulse">
+                {[1, 2, 3].map((i) => <div key={i} className="h-24 bg-gray-100 rounded-xl" />)}
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="text-center py-12">
+                <Package className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                <p className="text-gray-500">Bạn chưa có đơn hàng nào.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {orders.map((order) => {
+                  const status = STATUS_LABELS[order.status] || { label: order.status, color: 'bg-gray-100 text-gray-700' };
+                  return (
+                    <div key={order._id} className="border border-gray-100 rounded-2xl p-5 hover:border-blue-200 hover:shadow-md transition">
+                      <div className="flex items-start justify-between mb-4">
+                        <div>
+                          <p className="text-xs text-gray-400 font-mono">#{order._id?.slice(-8)}</p>
+                          <p className="font-semibold text-gray-900 mt-0.5">
+                            {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                          </p>
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${status.color}`}>
+                          {status.label}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5 mb-4">
+                        {order.items?.map((item: any) => (
+                          <div key={item._id} className="flex justify-between text-sm text-gray-600">
+                            <span>{item.quantity} × {item.product?.name || 'Sản phẩm đã bị xóa'}</span>
+                            <span className="font-medium text-gray-900">{formatPrice(item.price * item.quantity)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                        <span className="text-sm text-gray-500">Tổng tiền</span>
+                        <span className="font-bold text-blue-600 text-lg">{formatPrice(order.total_amount)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
