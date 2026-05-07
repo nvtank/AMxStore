@@ -1,8 +1,10 @@
+require('dotenv').config();
 const bcrypt = require('bcrypt');
 const { MongoClient } = require('mongodb');
 
 async function createAdmin() {
-  const uri = "mongodb+srv://nvtankwork2_db_user:kggSGMbuHIBooF5O@amxstore.ashoopa.mongodb.net/test?appName=AMxStore";
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("No MONGODB_URI in .env");
   const client = new MongoClient(uri);
   try {
     await client.connect();

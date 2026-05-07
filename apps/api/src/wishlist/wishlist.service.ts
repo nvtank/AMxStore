@@ -8,11 +8,11 @@ export class WishlistService {
   constructor(@InjectModel(Wishlist.name) private wishlistModel: Model<WishlistDocument>) {}
 
   async getWishlist(userId: string) {
-    let wishlist = await this.wishlistModel.findOne({ user: userId }).populate('products').lean();
-    if (!wishlist) {
-      await new this.wishlistModel({ user: userId, products: [] }).save();
-      wishlist = await this.wishlistModel.findOne({ user: userId }).populate('products').lean();
-    }
+    const wishlist = await this.wishlistModel.findOneAndUpdate(
+      { user: userId },
+      { $setOnInsert: { user: userId, products: [] } },
+      { returnDocument: 'after', upsert: true }
+    ).populate('products').lean();
     return wishlist;
   }
 
