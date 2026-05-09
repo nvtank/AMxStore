@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { ShoppingCart, User as UserIcon, LogOut, Settings, Heart } from 'lucide-react';
 import ToastContainer from '../components/ToastContainer';
+import logoImg from '../assets/logo.png';
 
 export default function AppLayout() {
   const { user, logout } = useAuthStore();
@@ -29,9 +30,7 @@ export default function AppLayout() {
           {/* Logo + Links */}
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-black text-sm">A</span>
-              </div>
+              <img src={logoImg} alt="AMxStore Logo" className="w-8 h-8 object-contain" />
               <span className="text-lg font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent hidden sm:block">
                 AMxStore
               </span>
@@ -137,9 +136,7 @@ export default function AppLayout() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-black text-sm">A</span>
-                </div>
+                <img src={logoImg} alt="AMxStore Logo" className="w-8 h-8 object-contain" />
                 <span className="text-lg font-bold text-gray-900">AMxStore</span>
               </div>
               <p className="text-sm text-gray-500">Cửa hàng vợt cầu lông chất lượng cao hàng đầu Việt Nam.</p>

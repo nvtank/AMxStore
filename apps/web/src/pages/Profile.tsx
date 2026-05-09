@@ -163,7 +163,31 @@ export default function Profile() {
                         ))}
                       </div>
                       <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                        <span className="text-sm text-gray-500">Tổng tiền</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-gray-500">Tổng tiền</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            order.payment_method === 'PAYOS'
+                              ? 'bg-purple-100 text-purple-700'
+                              : 'bg-gray-100 text-gray-600'
+                          }`}>
+                            {order.payment_method === 'PAYOS' ? '🏦 PayOS' : '💵 COD'}
+                          </span>
+                          {order.payment_status === 'PAID' && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700">
+                              ✅ Đã thanh toán
+                            </span>
+                          )}
+                          {order.payment_status === 'UNPAID' && order.payment_method === 'PAYOS' && order.status === 'PENDING' && order.checkout_url && (
+                            <a
+                              href={order.checkout_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 transition cursor-pointer"
+                            >
+                              💳 Thanh toán ngay
+                            </a>
+                          )}
+                        </div>
                         <span className="font-bold text-blue-600 text-lg">{formatPrice(order.total_amount)}</span>
                       </div>
                     </div>

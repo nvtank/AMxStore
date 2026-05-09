@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import api from '../api/axios';
-import { MapPin, CreditCard, CheckCircle, Package, ArrowRight, ChevronLeft } from 'lucide-react';
+import { MapPin, CreditCard, CheckCircle, Package, ArrowRight, ChevronLeft, Wallet } from 'lucide-react';
 import { toast } from '../store/useToastStore';
 
 const STEPS = [
@@ -14,8 +14,7 @@ const STEPS = [
 
 const PAYMENT_METHODS = [
   { value: 'COD', label: '💵 COD - Tiền mặt', desc: 'Trả tiền khi nhận hàng', disabled: false },
-  { value: 'VNPAY', label: '🏦 VNPay', desc: 'Sắp ra mắt', disabled: true },
-  { value: 'MOMO', label: '📱 MoMo', desc: 'Sắp ra mắt', disabled: true },
+  { value: 'PAYOS', label: '🏦 PayOS - Chuyển khoản', desc: 'Thanh toán qua QR / Ngân hàng', disabled: false },
 ];
 
 export default function Checkout() {
@@ -48,8 +47,17 @@ export default function Checkout() {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      await api.post('/orders', form);
+      const res = await api.post('/orders', form);
       await fetchCartCount();
+
+      // Nếu là PayOS, redirect tới trang thanh toán
+      if (form.payment_method === 'PAYOS' && res.data.checkoutUrl) {
+        toast.success('🔄 Đang chuyển đến trang thanh toán...');
+        window.location.href = res.data.checkoutUrl;
+        return;
+      }
+
+      // COD: điều hướng bình thường
       toast.success('🎉 Đặt hàng thành công! Chúng tôi sẽ liên hệ sớm.');
       navigate('/profile');
     } catch (e: any) {
@@ -174,6 +182,11 @@ export default function Checkout() {
                     <p className="font-semibold text-gray-900">{m.label}</p>
                     <p className="text-xs text-gray-500 mt-0.5">{m.desc}</p>
                   </div>
+                  {m.value === 'PAYOS' && (
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-semibold flex items-center gap-1">
+                      <Wallet className="w-3 h-3" /> Online
+                    </span>
+                  )}
                   {m.disabled && (
                     <span className="text-xs bg-gray-200 text-gray-500 px-2 py-1 rounded-full font-medium">Sắp ra mắt</span>
                   )}
@@ -220,6 +233,11 @@ export default function Checkout() {
                   <p className="text-sm text-gray-500 mt-1">
                     {PAYMENT_METHODS.find(m => m.value === form.payment_method)?.desc}
                   </p>
+                  {form.payment_method === 'PAYOS' && (
+                    <p className="text-xs text-blue-600 mt-2 font-medium">
+                      ⚡ Bạn sẽ được chuyển đến trang thanh toán PayOS
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -233,10 +251,16 @@ export default function Checkout() {
                 <button
                   onClick={handleSubmit}
                   disabled={loading}
-                  className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-60 flex items-center justify-center gap-2 shadow-md shadow-green-200"
+                  className={`flex-1 text-white py-3 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-60 flex items-center justify-center gap-2 shadow-md ${
+                    form.payment_method === 'PAYOS'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 shadow-purple-200'
+                      : 'bg-gradient-to-r from-green-600 to-emerald-600 shadow-green-200'
+                  }`}
                 >
                   {loading ? (
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : form.payment_method === 'PAYOS' ? (
+                    <><Wallet className="w-4 h-4" /> Thanh toán với PayOS</>
                   ) : (
                     <><CheckCircle className="w-4 h-4" /> Xác nhận đặt hàng</>
                   )}

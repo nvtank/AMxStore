@@ -3,12 +3,12 @@ import { ShoppingBag, ChevronDown } from 'lucide-react';
 import api from '../../api/axios';
 import { toast } from '../../store/useToastStore';
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; dot: string }> = {
-  PENDING:    { label: 'Chờ xử lý',  color: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-400' },
-  PROCESSING: { label: 'Đang xử lý', color: 'bg-blue-100 text-blue-700',    dot: 'bg-blue-400' },
-  SHIPPED:    { label: 'Đang giao',  color: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-400' },
-  DELIVERED:  { label: 'Đã giao',   color: 'bg-green-100 text-green-700',   dot: 'bg-green-500' },
-  CANCELLED:  { label: 'Đã hủy',    color: 'bg-red-100 text-red-700',       dot: 'bg-red-400' },
+const STATUS_CFG: Record<string, { label: string; cls: string }> = {
+  PENDING:    { label: 'Chờ xử lý',  cls: 'bg-amber-50 text-amber-600'   },
+  PROCESSING: { label: 'Đang xử lý', cls: 'bg-blue-50 text-blue-600'     },
+  SHIPPED:    { label: 'Đang giao',  cls: 'bg-indigo-50 text-indigo-600'  },
+  DELIVERED:  { label: 'Đã giao',    cls: 'bg-emerald-50 text-emerald-700'},
+  CANCELLED:  { label: 'Đã hủy',     cls: 'bg-red-50 text-red-500'       },
 };
 
 const NEXT_STATUS: Record<string, string[]> = {
@@ -19,191 +19,200 @@ const NEXT_STATUS: Record<string, string[]> = {
   CANCELLED:  [],
 };
 
-export default function AdminOrders() {
-  const [orders, setOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+const fmt = (p: number) =>
+  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p);
 
-  useEffect(() => {
-    fetchOrders();
-  }, [filterStatus]);
+export default function AdminOrders() {
+  const [orders, setOrders]       = useState<any[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [filter, setFilter]       = useState('');
+  const [expandedId, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => { fetchOrders(); }, [filter]);
 
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const params = filterStatus ? { status: filterStatus } : {};
+      const params = filter ? { status: filter } : {};
       const res = await api.get('/orders', { params });
       setOrders(res.data);
-    } catch {
-      toast.error('Không thể tải đơn hàng');
-    } finally {
-      setLoading(false);
-    }
+    } catch { toast.error('Không thể tải đơn hàng'); }
+    finally { setLoading(false); }
   };
 
   const updateStatus = async (id: string, status: string) => {
     try {
       await api.put(`/orders/${id}/status`, { status });
-      toast.success(`Cập nhật trạng thái thành công: ${STATUS_CONFIG[status]?.label}`);
+      toast.success(`Đã cập nhật: ${STATUS_CFG[status]?.label}`);
       fetchOrders();
     } catch (e: any) {
-      toast.error(e.response?.data?.message || 'Không thể cập nhật trạng thái');
+      toast.error(e.response?.data?.message || 'Không thể cập nhật');
     }
   };
 
-  const formatPrice = (p: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p);
-
-  const filteredOrders = orders;
-
-  if (loading) {
-    return (
-      <div className="space-y-4 animate-pulse">
-        <h1 className="text-2xl font-bold">Quản lý đơn hàng</h1>
-        {[1,2,3].map(i => <div key={i} className="h-20 bg-gray-100 rounded-2xl" />)}
-      </div>
-    );
-  }
+  if (loading) return (
+    <div className="space-y-3 animate-pulse">
+      {[1,2,3].map(i => <div key={i} className="h-16 bg-white rounded-2xl border border-slate-200" />)}
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <ShoppingBag className="w-6 h-6 text-blue-600" />
-          Quản lý đơn hàng
-        </h1>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full">
-            {filteredOrders.length} đơn
+        <div className="flex items-center gap-2">
+          <ShoppingBag className="w-5 h-5 text-blue-600" />
+          <h1 className="text-[15px] font-bold text-slate-800">Đơn hàng</h1>
+          <span className="ml-1 px-2.5 py-0.5 bg-slate-100 text-slate-500 rounded-full text-[11px] font-semibold">
+            {orders.length}
           </span>
-          <select
-            value={filterStatus}
-            onChange={e => setFilterStatus(e.target.value)}
-            className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">Tất cả trạng thái</option>
-            {Object.entries(STATUS_CONFIG).map(([v, c]) => (
-              <option key={v} value={v}>{c.label}</option>
-            ))}
-          </select>
         </div>
+        <select
+          value={filter}
+          onChange={e => setFilter(e.target.value)}
+          className="border border-slate-200 rounded-xl px-3 py-2 text-[13px] bg-white
+            text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400
+            cursor-pointer"
+        >
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(STATUS_CFG).map(([k, v]) => (
+            <option key={k} value={k}>{v.label}</option>
+          ))}
+        </select>
       </div>
 
-      <div className="space-y-3">
-        {filteredOrders.length === 0 ? (
-          <div className="bg-white rounded-2xl border p-12 text-center text-gray-400">
+      {/* List */}
+      <div className="space-y-2">
+        {orders.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 py-16 text-center text-slate-400 text-sm">
             Không có đơn hàng nào
           </div>
-        ) : (
-          filteredOrders.map(order => {
-            const sc = STATUS_CONFIG[order.status] || STATUS_CONFIG.PENDING;
-            const isExpanded = expandedId === order._id;
-            const nextOptions = NEXT_STATUS[order.status] || [];
+        ) : orders.map(order => {
+          const sc      = STATUS_CFG[order.status] || STATUS_CFG.PENDING;
+          const isExp   = expandedId === order._id;
+          const nexts   = NEXT_STATUS[order.status] || [];
 
-            return (
-              <div key={order._id} className="bg-white rounded-2xl border hover:shadow-md transition overflow-hidden">
-                {/* Order Header */}
-                <div
-                  className="flex items-center gap-4 p-5 cursor-pointer"
-                  onClick={() => setExpandedId(isExpanded ? null : order._id)}
-                >
-                  <div>
-                    <p className="font-mono text-xs text-gray-400">#{order._id?.slice(-8)}</p>
-                    <p className="font-semibold text-gray-900 text-sm mt-0.5">
-                      {order.user?.name || order.user?.email}
-                    </p>
-                    <p className="text-xs text-gray-500">{order.shipping_phone}</p>
-                  </div>
+          return (
+            <div key={order._id}
+              className="bg-white rounded-2xl border border-slate-200 overflow-hidden
+                hover:border-slate-300 hover:shadow-sm transition-all">
 
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-400">
-                      {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                    </p>
-                    <p className="font-bold text-blue-600 text-sm mt-0.5">{formatPrice(order.total_amount)}</p>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    {/* Payment status */}
-                    <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                      order.payment_status === 'PAID' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
-                    }`}>
-                      {order.payment_status === 'PAID' ? '✓ Đã TT' : '⏳ Chưa TT'}
-                    </span>
-
-                    {/* Order status badge */}
-                    <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${sc.color}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
-                      {sc.label}
-                    </span>
-
-                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                  </div>
+              {/* Row */}
+              <div
+                className="flex items-center gap-4 px-5 py-4 cursor-pointer"
+                onClick={() => setExpanded(isExp ? null : order._id)}
+              >
+                {/* Avatar */}
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-400
+                  flex items-center justify-center text-white text-[12px] font-bold flex-shrink-0">
+                  {(order.user?.name || order.user?.email)?.[0]?.toUpperCase()}
                 </div>
 
-                {/* Expanded Detail */}
-                {isExpanded && (
-                  <div className="border-t bg-gray-50 p-5 space-y-4">
-                    {/* Products */}
-                    <div>
-                      <p className="text-xs font-bold text-gray-500 uppercase mb-2">Sản phẩm đã đặt</p>
-                      <div className="space-y-2">
-                        {order.items?.map((item: any) => (
-                          <div key={item._id} className="flex items-center gap-3">
-                            {item.product?.image_url && (
-                              <img src={item.product.image_url} className="w-10 h-10 rounded-lg object-cover bg-white" alt="" />
-                            )}
-                            <div className="flex-1 text-sm">
-                              <span className="font-medium text-gray-900">{item.product?.name || 'Sản phẩm đã bị xóa'}</span>
-                            </div>
-                            <span className="text-sm text-gray-600 shrink-0">×{item.quantity}</span>
-                            <span className="text-sm font-semibold text-gray-900 shrink-0">{formatPrice(item.price * item.quantity)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-semibold text-slate-800 truncate">
+                    {order.user?.name || order.user?.email}
+                  </p>
+                  <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                    #{order._id?.slice(-8)} · {order.shipping_phone}
+                  </p>
+                </div>
 
-                    {/* Shipping info */}
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <p className="text-xs font-bold text-gray-500 uppercase mb-1">Giao đến</p>
-                        <p className="font-medium text-gray-900">{order.shipping_name}</p>
-                        <p className="text-gray-600">{order.shipping_address}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-gray-500 uppercase mb-1">Thanh toán</p>
-                        <p className="font-medium text-gray-900">{order.payment_method}</p>
-                        <p className="text-gray-600">{order.shipping_fee === 0 ? 'Miễn phí vận chuyển' : `Ship: ${formatPrice(order.shipping_fee)}`}</p>
-                      </div>
-                    </div>
+                <div className="text-right flex-shrink-0">
+                  <p className="text-[13px] font-bold text-blue-600">{fmt(order.total_amount)}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                  </p>
+                </div>
 
-                    {/* Status update */}
-                    {nextOptions.length > 0 && (
-                      <div className="flex items-center gap-3 pt-2">
-                        <span className="text-sm font-medium text-gray-700">Cập nhật trạng thái:</span>
-                        <div className="flex gap-2">
-                          {nextOptions.map(next => (
-                            <button
-                              key={next}
-                              onClick={() => updateStatus(order._id, next)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                                next === 'CANCELLED'
-                                  ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                                  : 'bg-blue-600 text-white hover:bg-blue-700'
-                              }`}
-                            >
-                              → {STATUS_CONFIG[next]?.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0
+                  ${order.payment_status === 'PAID'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-amber-50 text-amber-600'}`}>
+                  {order.payment_status === 'PAID' ? '✓ Đã TT' : '⏳ Chưa TT'}
+                </span>
+
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0 ${sc.cls}`}>
+                  {sc.label}
+                </span>
+
+                <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform duration-200
+                  ${isExp ? 'rotate-180' : ''}`} />
               </div>
-            );
-          })
-        )}
+
+              {/* Expanded */}
+              {isExp && (
+                <div className="border-t border-slate-100 bg-slate-50 px-5 py-4 space-y-4">
+
+                  {/* Items */}
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                      Sản phẩm đã đặt
+                    </p>
+                    <div className="space-y-2">
+                      {order.items?.map((item: any) => (
+                        <div key={item._id} className="flex items-center gap-3">
+                          {item.product?.image_url
+                            ? <img src={item.product.image_url}
+                                className="w-9 h-9 rounded-lg object-cover bg-white border border-slate-200" alt="" />
+                            : <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center
+                                text-[11px] font-bold text-blue-600">
+                                {(item.product?.name || '?')[0]}
+                              </div>
+                          }
+                          <span className="flex-1 text-[13px] font-medium text-slate-700">
+                            {item.product?.name || 'Sản phẩm đã bị xóa'}
+                          </span>
+                          <span className="text-[12px] text-slate-400">×{item.quantity}</span>
+                          <span className="text-[13px] font-semibold text-slate-800 min-w-[90px] text-right">
+                            {fmt(item.price * item.quantity)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Shipping & Payment */}
+                  <div className="grid grid-cols-2 gap-4 text-[13px]">
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Giao đến</p>
+                      <p className="font-semibold text-slate-800">{order.shipping_name}</p>
+                      <p className="text-slate-500 text-[12px]">{order.shipping_address}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Thanh toán</p>
+                      <p className="font-semibold text-slate-800">
+                        {order.payment_method === 'PAYOS' ? '🏦 PayOS' : '💵 COD'}
+                      </p>
+                      <p className="text-slate-500 text-[12px]">
+                        {order.shipping_fee === 0 ? 'Miễn phí vận chuyển' : `Ship: ${fmt(order.shipping_fee)}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Status buttons */}
+                  {nexts.length > 0 && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className="text-[12px] font-medium text-slate-500">Cập nhật:</span>
+                      {nexts.map(next => (
+                        <button
+                          key={next}
+                          onClick={() => updateStatus(order._id, next)}
+                          className={`px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-colors
+                            ${next === 'CANCELLED'
+                              ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                              : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-200'}`}
+                        >
+                          → {STATUS_CFG[next]?.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

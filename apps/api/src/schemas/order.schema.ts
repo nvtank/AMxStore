@@ -13,6 +13,7 @@ export enum OrderStatus {
 
 export enum PaymentMethod {
   COD = 'COD',
+  PAYOS = 'PAYOS',
   VNPAY = 'VNPAY',
   MOMO = 'MOMO',
 }
@@ -63,6 +64,12 @@ export class Order {
 
   @Prop()
   payment_transaction_id?: string;
+
+  @Prop({ type: Number, unique: true, sparse: true })
+  order_code?: number;
+
+  @Prop()
+  checkout_url?: string;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);
