@@ -1,7 +1,12 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Order, OrderDocument, OrderStatus, PaymentStatus } from '../schemas/order.schema';
+import {
+  Order,
+  OrderDocument,
+  OrderStatus,
+  PaymentStatus,
+} from '../schemas/order.schema';
 import { OrderItem, OrderItemDocument } from '../schemas/order-item.schema';
 import { Product, ProductDocument } from '../schemas/product.schema';
 import { CartService } from '../cart/cart.service';
@@ -10,7 +15,8 @@ import { CartService } from '../cart/cart.service';
 export class OrderService {
   constructor(
     @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
-    @InjectModel(OrderItem.name) private orderItemModel: Model<OrderItemDocument>,
+    @InjectModel(OrderItem.name)
+    private orderItemModel: Model<OrderItemDocument>,
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     private cartService: CartService,
   ) {}
@@ -21,14 +27,17 @@ export class OrderService {
     return 30000;
   }
 
-  async checkout(userId: string, checkoutData: {
-    shipping_address: string;
-    shipping_name: string;
-    shipping_phone: string;
-    payment_method?: string;
-    note?: string;
-    voucher_code?: string;
-  }) {
+  async checkout(
+    userId: string,
+    checkoutData: {
+      shipping_address: string;
+      shipping_name: string;
+      shipping_phone: string;
+      payment_method?: string;
+      note?: string;
+      voucher_code?: string;
+    },
+  ) {
     const cart = await this.cartService.getCart(userId);
     if (!cart.items || cart.items.length === 0) {
       throw new BadRequestException('Giỏ hàng trống!');
@@ -44,7 +53,9 @@ export class OrderService {
       // Atomic stock check
       const currentProduct = await this.productModel.findById(product._id);
       if (!currentProduct || currentProduct.stock < item.quantity) {
-        throw new BadRequestException(`Sản phẩm "${product.name}" không đủ số lượng trong kho`);
+        throw new BadRequestException(
+          `Sản phẩm "${product.name}" không đủ số lượng trong kho`,
+        );
       }
 
       const effectivePrice = product.sale_price || product.price;
@@ -67,7 +78,10 @@ export class OrderService {
       shipping_fee: shippingFee,
       status: OrderStatus.PENDING,
       payment_method: checkoutData.payment_method || 'COD',
-      payment_status: checkoutData.payment_method === 'COD' ? PaymentStatus.UNPAID : PaymentStatus.UNPAID,
+      payment_status:
+        checkoutData.payment_method === 'COD'
+          ? PaymentStatus.UNPAID
+          : PaymentStatus.UNPAID,
       shipping_address: checkoutData.shipping_address,
       shipping_name: checkoutData.shipping_name,
       shipping_phone: checkoutData.shipping_phone,
@@ -84,10 +98,9 @@ export class OrderService {
       }).save();
 
       // Atomic stock reduction
-      await this.productModel.findByIdAndUpdate(
-        item.product,
-        { $inc: { stock: -item.quantity } },
-      );
+      await this.productModel.findByIdAndUpdate(item.product, {
+        $inc: { stock: -item.quantity },
+      });
     }
 
     // Clear cart
@@ -97,19 +110,33 @@ export class OrderService {
   }
 
   async getUserOrders(userId: string) {
-    const orders = await this.orderModel.find({ user: userId }).sort({ createdAt: -1 }).lean();
-    return Promise.all(orders.map(async (order) => {
-      const items = await this.orderItemModel.find({ order: order._id }).populate('product').lean();
-      return { ...order, items };
-    }));
+    const orders = await this.orderModel
+      .find({ user: userId })
+      .sort({ createdAt: -1 })
+      .lean();
+    return Promise.all(
+      orders.map(async (order) => {
+        const items = await this.orderItemModel
+          .find({ order: order._id })
+          .populate('product')
+          .lean();
+        return { ...order, items };
+      }),
+    );
   }
 
   async getOrderDetail(orderId: string, userId?: string) {
     const query: any = { _id: orderId };
     if (userId) query.user = userId;
-    const order = await this.orderModel.findOne(query).populate('user', 'name email').lean();
+    const order = await this.orderModel
+      .findOne(query)
+      .populate('user', 'name email')
+      .lean();
     if (!order) throw new BadRequestException('Đơn hàng không tồn tại');
-    const items = await this.orderItemModel.find({ order: order._id }).populate('product').lean();
+    const items = await this.orderItemModel
+      .find({ order: order._id })
+      .populate('product')
+      .lean();
     return { ...order, items };
   }
 
@@ -117,11 +144,20 @@ export class OrderService {
     const query: any = {};
     if (status) query.status = status;
 
-    const orders = await this.orderModel.find(query).populate('user', 'name email phone').sort({ createdAt: -1 }).lean();
-    return Promise.all(orders.map(async (order) => {
-      const items = await this.orderItemModel.find({ order: order._id }).populate('product', 'name image_url price').lean();
-      return { ...order, items };
-    }));
+    const orders = await this.orderModel
+      .find(query)
+      .populate('user', 'name email phone')
+      .sort({ createdAt: -1 })
+      .lean();
+    return Promise.all(
+      orders.map(async (order) => {
+        const items = await this.orderItemModel
+          .find({ order: order._id })
+          .populate('product', 'name image_url price')
+          .lean();
+        return { ...order, items };
+      }),
+    );
   }
 
   async updateOrderStatus(orderId: string, status: string) {
@@ -138,17 +174,18 @@ export class OrderService {
     };
 
     if (!validTransitions[order.status]?.includes(status)) {
-      throw new BadRequestException(`Không thể chuyển từ ${order.status} sang ${status}`);
+      throw new BadRequestException(
+        `Không thể chuyển từ ${order.status} sang ${status}`,
+      );
     }
 
     // If cancelling, restore stock
     if (status === 'CANCELLED') {
       const items = await this.orderItemModel.find({ order: orderId });
       for (const item of items) {
-        await this.productModel.findByIdAndUpdate(
-          item.product,
-          { $inc: { stock: item.quantity } },
-        );
+        await this.productModel.findByIdAndUpdate(item.product, {
+          $inc: { stock: item.quantity },
+        });
       }
       order.payment_status = PaymentStatus.REFUNDED;
     }

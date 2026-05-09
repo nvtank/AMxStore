@@ -5,23 +5,33 @@ import { Product, ProductDocument } from '../schemas/product.schema';
 import { Review, ReviewDocument } from '../schemas/review.schema';
 import { OrderItem, OrderItemDocument } from '../schemas/order-item.schema';
 import { ProductFilterDto } from './dto/product-filter.dto';
+import { ProductAdminFilterDto } from './dto/product-admin-filter.dto';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
 
 @Injectable()
 export class ProductsService {
   constructor(
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     @InjectModel(Review.name) private reviewModel: Model<ReviewDocument>,
-    @InjectModel(OrderItem.name) private orderItemModel: Model<OrderItemDocument>,
+    @InjectModel(OrderItem.name)
+    private orderItemModel: Model<OrderItemDocument>,
   ) {}
 
-  async findAll(filters: ProductFilterDto) {
-    const query: any = { is_active: true };
+  private buildQuery(filters: ProductFilterDto, defaultActive?: boolean) {
+    const query: any = {};
+
+    if (defaultActive !== undefined) {
+      query.is_active = defaultActive;
+    }
 
     if (filters.category) {
       query.category = filters.category;
     }
     if (filters.brand) {
-      query.brand = { $in: Array.isArray(filters.brand) ? filters.brand : [filters.brand] };
+      query.brand = {
+        $in: Array.isArray(filters.brand) ? filters.brand : [filters.brand],
+      };
     }
     if (filters.minPrice || filters.maxPrice) {
       query.price = {};
@@ -41,6 +51,10 @@ export class ProductsService {
     if (filters.isHot) query.is_hot = true;
     if (filters.isNew) query.is_new = true;
 
+    return query;
+  }
+
+  private buildPagination(filters: ProductFilterDto) {
     const page = filters.page || 1;
     const limit = filters.limit || 20;
     const skip = (page - 1) * limit;
@@ -52,6 +66,32 @@ export class ProductsService {
       sortOptions.createdAt = -1;
     }
 
+    return { page, limit, skip, sortOptions };
+  }
+
+  private async enrichWithRatings(products: any[]) {
+    return Promise.all(
+      products.map(async (product: any) => {
+        const reviews = await this.reviewModel
+          .find({ product: product._id })
+          .lean();
+        const averageRating =
+          reviews.length > 0
+            ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+            : 0;
+        return {
+          ...product,
+          averageRating: Math.round(averageRating * 10) / 10,
+          reviewCount: reviews.length,
+        };
+      }),
+    );
+  }
+
+  async findAll(filters: ProductFilterDto) {
+    const query = this.buildQuery(filters, true);
+    const { page, limit, skip, sortOptions } = this.buildPagination(filters);
+
     const count = await this.productModel.countDocuments(query);
     const products = await this.productModel
       .find(query)
@@ -61,19 +101,34 @@ export class ProductsService {
       .limit(limit)
       .lean();
 
-    const productsWithRating = await Promise.all(
-      products.map(async (product: any) => {
-        const reviews = await this.reviewModel.find({ product: product._id }).lean();
-        const averageRating = reviews.length > 0
-          ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-          : 0;
-        return {
-          ...product,
-          averageRating: Math.round(averageRating * 10) / 10,
-          reviewCount: reviews.length,
-        };
-      }),
-    );
+    const productsWithRating = await this.enrichWithRatings(products);
+
+    return {
+      data: productsWithRating,
+      total: count,
+      page,
+      totalPages: Math.ceil((count || 0) / limit),
+    };
+  }
+
+  async findAllAdmin(filters: ProductAdminFilterDto) {
+    const query = this.buildQuery(filters);
+    if (filters.isActive !== undefined) {
+      query.is_active = filters.isActive;
+    }
+
+    const { page, limit, skip, sortOptions } = this.buildPagination(filters);
+
+    const count = await this.productModel.countDocuments(query);
+    const products = await this.productModel
+      .find(query)
+      .populate('category')
+      .sort(sortOptions)
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    const productsWithRating = await this.enrichWithRatings(products);
 
     return {
       data: productsWithRating,
@@ -97,9 +152,10 @@ export class ProductsService {
       .sort({ createdAt: -1 })
       .lean();
 
-    const averageRating = reviews.length > 0
-      ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-      : 0;
+    const averageRating =
+      reviews.length > 0
+        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+        : 0;
 
     // Get related products in same category
     const relatedProducts = await this.productModel
@@ -161,18 +217,30 @@ export class ProductsService {
     return products;
   }
 
-  async create(createProductDto: any) {
+  async create(createProductDto: CreateProductDto) {
     const createdProduct = new this.productModel(createProductDto);
     return createdProduct.save();
   }
 
-  async update(id: string, updateProductDto: any) {
-    const product = await this.productModel.findByIdAndUpdate(id, updateProductDto, { new: true }).exec();
+  async update(id: string, updateProductDto: UpdateProductDto) {
+    const product = await this.productModel
+      .findByIdAndUpdate(id, updateProductDto, { new: true })
+      .exec();
+    if (!product) throw new NotFoundException('Sản phẩm không tồn tại');
+    return product;
+  }
+
+  async updateStatus(id: string, isActive: boolean) {
+    const product = await this.productModel
+      .findByIdAndUpdate(id, { is_active: isActive }, { new: true })
+      .exec();
     if (!product) throw new NotFoundException('Sản phẩm không tồn tại');
     return product;
   }
 
   async remove(id: string) {
-    return this.productModel.findByIdAndUpdate(id, { is_active: false }, { new: true }).exec();
+    return this.productModel
+      .findByIdAndUpdate(id, { is_active: false }, { new: true })
+      .exec();
   }
 }

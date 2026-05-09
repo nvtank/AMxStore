@@ -9,25 +9,48 @@ export default function AdminProducts() {
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const { register, handleSubmit, reset, watch, formState: { isSubmitting } } = useForm();
+  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm();
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    fetchProducts();
     api.get('/categories').then((res) => setCategories(res.data));
   }, []);
 
+  useEffect(() => {
+    fetchProducts();
+  }, [page, limit, search, statusFilter]);
+
   const fetchProducts = async () => {
     try {
-      const res = await api.get('/products', { params: { limit: 200 } });
-      setProducts(res.data.data || res.data);
+      setLoading(true);
+      const params: any = {
+        page,
+        limit,
+        search: search || undefined,
+        sortBy: 'createdAt',
+        sortOrder: 'desc',
+      };
+      if (statusFilter === 'active') params.isActive = true;
+      if (statusFilter === 'inactive') params.isActive = false;
+
+      const res = await api.get('/products/admin', { params });
+      const payload = res.data;
+      setProducts(payload.data || payload);
+      setTotal(payload.total || 0);
+      setTotalPages(payload.totalPages || 1);
     } catch {
       toast.error('Không thể tải sản phẩm');
     } finally {
       setLoading(false);
     }
   };
+
 
   const onSubmit = async (data: any) => {
     const formData = new FormData();
@@ -95,21 +118,25 @@ export default function AdminProducts() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Xóa sản phẩm này?')) return;
+    if (!confirm('Ẩn sản phẩm này?')) return;
     try {
       await api.delete(`/products/${id}`);
-      toast.success('Đã xóa sản phẩm');
+      toast.success('Đã ẩn sản phẩm');
       fetchProducts();
     } catch {
-      toast.error('Không thể xóa sản phẩm');
+      toast.error('Không thể ẩn sản phẩm');
     }
   };
 
-  const filteredProducts = products.filter(
-    (p) =>
-      p.name?.toLowerCase().includes(search.toLowerCase()) ||
-      p.brand?.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleRestore = async (id: string) => {
+    try {
+      await api.patch(`/products/${id}/status`, { is_active: true });
+      toast.success('Đã khôi phục sản phẩm');
+      fetchProducts();
+    } catch {
+      toast.error('Không thể khôi phục sản phẩm');
+    }
+  };
 
   const formatPrice = (p: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p);
@@ -198,6 +225,7 @@ export default function AdminProducts() {
                 </div>
               </div>
 
+
               {/* Flags */}
               <div className="flex items-center gap-6">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -214,7 +242,7 @@ export default function AdminProducts() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 transition disabled:opacity-60"
+                  className="flex-1 bg-linear-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 transition disabled:opacity-60"
                 >
                   {isSubmitting ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Thêm sản phẩm'}
                 </button>
@@ -235,14 +263,34 @@ export default function AdminProducts() {
       <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
         {/* Search bar */}
         <div className="p-4 border-b">
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm kiếm sản phẩm..."
-              className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white"
-            />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                placeholder="Tìm kiếm sản phẩm..."
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value as any); setPage(1); }}
+              className="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white"
+            >
+              <option value="active">Đang bán</option>
+              <option value="inactive">Đã ẩn</option>
+              <option value="all">Tất cả</option>
+            </select>
+            <select
+              value={limit}
+              onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
+              className="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white"
+            >
+              <option value={10}>10 / trang</option>
+              <option value={20}>20 / trang</option>
+              <option value={50}>50 / trang</option>
+            </select>
           </div>
         </div>
 
@@ -251,8 +299,8 @@ export default function AdminProducts() {
             {[1, 2, 3].map((i) => <div key={i} className="h-16 bg-gray-100 rounded-xl" />)}
           </div>
         ) : (
-          <div className="divide-y max-h-[600px] overflow-auto">
-            {filteredProducts.map((p) => (
+          <div className="divide-y max-h-150 overflow-auto">
+            {products.map((p) => (
               <div key={p._id} className="flex items-center gap-4 p-4 hover:bg-gray-50 transition">
                 <img
                   src={p.image_url || 'https://placehold.co/60'}
@@ -264,6 +312,7 @@ export default function AdminProducts() {
                     <p className="font-semibold text-sm text-gray-900 truncate">{p.name}</p>
                     {p.is_hot && <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-bold shrink-0">Hot</span>}
                     {p.is_new && <span className="text-xs bg-green-100 text-green-600 px-1.5 py-0.5 rounded-full font-bold shrink-0">Mới</span>}
+                    {!p.is_active && <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full font-bold shrink-0">Ẩn</span>}
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">{p.brand || '—'} · Kho: {p.stock || 0}</p>
                 </div>
@@ -279,21 +328,57 @@ export default function AdminProducts() {
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
-                  <button
-                    onClick={() => handleDelete(p._id)}
-                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"
-                    title="Xóa"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {p.is_active ? (
+                    <button
+                      onClick={() => handleDelete(p._id)}
+                      className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"
+                      title="Ẩn"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleRestore(p._id)}
+                      className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition"
+                      title="Khôi phục"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
-            {filteredProducts.length === 0 && (
+            {products.length === 0 && (
               <p className="text-center text-gray-400 py-12">Không có sản phẩm nào</p>
             )}
           </div>
         )}
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between text-sm text-gray-600">
+        <p>
+          Tổng: <span className="font-semibold text-gray-900">{total}</span> sản phẩm
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="px-3 py-1.5 rounded-lg border text-gray-600 disabled:opacity-50"
+          >
+            Trước
+          </button>
+          <span className="px-2">
+            Trang {page} / {totalPages}
+          </span>
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="px-3 py-1.5 rounded-lg border text-gray-600 disabled:opacity-50"
+          >
+            Sau
+          </button>
+        </div>
       </div>
     </div>
   );

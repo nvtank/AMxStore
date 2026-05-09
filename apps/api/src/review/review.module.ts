@@ -6,7 +6,12 @@ import { Review, ReviewSchema } from '../schemas/review.schema';
 import { OrderItem, OrderItemSchema } from '../schemas/order-item.schema';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Review.name, schema: ReviewSchema }, { name: OrderItem.name, schema: OrderItemSchema }])],
+  imports: [
+    MongooseModule.forFeature([
+      { name: Review.name, schema: ReviewSchema },
+      { name: OrderItem.name, schema: OrderItemSchema },
+    ]),
+  ],
   controllers: [ReviewController],
   providers: [ReviewService],
   exports: [ReviewService],

@@ -8,7 +8,10 @@ export class Wishlist {
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true })
   user!: mongoose.Types.ObjectId;
 
-  @Prop({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }], default: [] })
+  @Prop({
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+    default: [],
+  })
   products!: mongoose.Types.ObjectId[];
 }
 
