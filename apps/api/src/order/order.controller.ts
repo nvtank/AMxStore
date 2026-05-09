@@ -8,19 +8,57 @@ import {
   Request,
   Param,
   Query,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { OrderService } from './order.service';
 import { JwtAuthGuard } from '../auth/auth.controller';
 import { RolesGuard, Roles } from '../auth/guards/roles.guard';
+import { PaymentService } from '../payment/payment.service';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('orders')
 export class OrderController {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    private readonly orderService: OrderService,
+    @Inject(forwardRef(() => PaymentService))
+    private readonly paymentService: PaymentService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Post()
-  checkout(@Request() req: any, @Body() body: any) {
-    return this.orderService.checkout(req.user._id, body);
+  async checkout(@Request() req: any, @Body() body: any) {
+    const order: any = await this.orderService.checkout(req.user._id, body);
+
+    // Nếu là PAYOS, tạo payment link
+    if (body.payment_method === 'PAYOS' && order.payos_data) {
+      const frontendUrl =
+        this.configService.get<string>('CORS_ORIGIN') ||
+        'http://localhost:5173';
+
+      const paymentLink = await this.paymentService.createPaymentLink({
+        orderCode: order.payos_data.orderCode,
+        amount: order.payos_data.amount,
+        description: `DH${order.payos_data.orderCode}`,
+        items: order.payos_data.items,
+        returnUrl: `${frontendUrl}/payment-result`,
+        cancelUrl: `${frontendUrl}/payment-result`,
+      });
+
+      // Lưu checkout URL vào order
+      await this.orderService.saveCheckoutUrl(
+        order._id.toString(),
+        paymentLink.checkoutUrl,
+      );
+
+      return {
+        ...order,
+        checkoutUrl: paymentLink.checkoutUrl,
+      };
+    }
+
+    return order;
   }
 
   @UseGuards(JwtAuthGuard)

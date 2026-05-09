@@ -1,199 +1,227 @@
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { Package, User, Phone, MapPin, Save } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { User as UserIcon, Package, LogOut, ChevronRight, MapPin, Phone, Mail, Clock, CreditCard, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuthStore } from '../store/useAuthStore';
 import { toast } from '../store/useToastStore';
+import { fadeInUp, staggerContainer, staggerItem } from '../lib/animations';
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800' },
-  PROCESSING: { label: 'Đang xử lý', color: 'bg-blue-100 text-blue-800' },
-  SHIPPED: { label: 'Đang giao', color: 'bg-indigo-100 text-indigo-800' },
-  DELIVERED: { label: 'Đã giao', color: 'bg-green-100 text-green-800' },
-  CANCELLED: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' },
+const STATUS_CFG: Record<string, { label: string; cls: string; bg: string }> = {
+  PENDING:    { label: 'Chờ xử lý',  cls: 'text-amber-600', bg: 'bg-amber-50'   },
+  PROCESSING: { label: 'Đang xử lý', cls: 'text-blue-600',  bg: 'bg-blue-50'    },
+  SHIPPED:    { label: 'Đang giao',  cls: 'text-indigo-600', bg: 'bg-indigo-50'  },
+  DELIVERED:  { label: 'Đã giao',    cls: 'text-emerald-700', bg: 'bg-emerald-50'},
+  CANCELLED:  { label: 'Đã hủy',     cls: 'text-red-500',    bg: 'bg-red-50'     },
 };
 
 export default function Profile() {
-  const { user, updateUser } = useAuthStore();
-  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm({
-    defaultValues: { name: user?.name, phone: user?.phone, shipping_address: user?.shipping_address }
-  });
+  const { user, logout } = useAuthStore();
   const [orders, setOrders] = useState<any[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [expandedId, setExpanded] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    reset({ name: user?.name, phone: user?.phone, shipping_address: user?.shipping_address });
-
-    if (!user) {
-      setLoadingOrders(false);
-      return;
-    }
-
-    api.get('/orders/my-orders')
-      .then((res) => setOrders(res.data))
-      .catch((error) => {
-        console.error('Error loading orders:', error);
-        if (error.response?.status === 401) {
-          toast.error('Vui lòng đăng nhập để xem đơn hàng');
-        } else {
-          toast.error('Không thể tải đơn hàng');
-        }
-        setOrders([]);
-      })
-      .finally(() => setLoadingOrders(false));
-  }, [user, reset]);
-
-  const onSubmit = async (data: any) => {
+  const fetchOrders = async () => {
     try {
-      const res = await api.put('/auth/profile', data);
-      updateUser(res.data);
-      toast.success('Cập nhật thông tin thành công!');
+      const res = await api.get('/orders/my-orders');
+      setOrders(res.data);
     } catch {
-      toast.error('Lỗi khi cập nhật thông tin');
+      toast.error('Không thể tải lịch sử đơn hàng');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const formatPrice = (p: number) =>
+  useEffect(() => { fetchOrders(); }, []);
+
+  const handleLogout = () => { logout(); navigate('/login'); };
+
+  const fmt = (p: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p);
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-900">Trang cá nhân</h1>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Profile Form */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-3xl border shadow-sm p-8">
-            {/* Avatar */}
-            <div className="flex flex-col items-center mb-8">
-              <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mb-4 shadow-lg shadow-blue-200">
-                <span className="text-white text-3xl font-black">
-                  {(user?.name || user?.email)?.[0]?.toUpperCase()}
-                </span>
-              </div>
-              <p className="font-bold text-gray-900">{user?.name || 'Người dùng'}</p>
-              <p className="text-sm text-gray-500">{user?.email}</p>
-              <span className={`mt-2 px-3 py-1 rounded-full text-xs font-bold ${user?.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
-                {user?.role === 'ADMIN' ? '👑 Admin' : '👤 Khách hàng'}
-              </span>
-            </div>
-
-            <h2 className="text-lg font-bold text-gray-900 mb-5">Thông tin cá nhân</h2>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email</label>
-                <input
-                  value={user?.email || ''}
-                  disabled
-                  className="w-full border border-gray-100 rounded-xl p-3 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  <User className="inline w-3.5 h-3.5 mr-1" />
-                  Họ tên
-                </label>
-                <input
-                  {...register('name')}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                  placeholder="Nguyễn Văn A"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  <Phone className="inline w-3.5 h-3.5 mr-1" />
-                  Số điện thoại
-                </label>
-                <input
-                  {...register('phone')}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                  placeholder="0909 123 456"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  <MapPin className="inline w-3.5 h-3.5 mr-1" />
-                  Địa chỉ giao hàng
-                </label>
-                <textarea
-                  {...register('shipping_address')}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none"
-                  rows={3}
-                  placeholder="123 Đường ABC, Quận 1, TP.HCM"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-xl font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 shadow-md shadow-blue-200 disabled:opacity-60"
-              >
-                <Save className="w-4 h-4" />
-                {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Orders */}
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-3xl border shadow-sm p-8">
-            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2 mb-6">
-              <Package className="w-5 h-5 text-blue-600" />
-              Lịch sử đơn hàng
-            </h2>
-
-            {loadingOrders ? (
-              <div className="space-y-4 animate-pulse">
-                {[1, 2, 3].map((i) => <div key={i} className="h-24 bg-gray-100 rounded-xl" />)}
-              </div>
-            ) : !user ? (
-              <div className="text-center py-12">
-                <User className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500 mb-4">Vui lòng đăng nhập để xem đơn hàng.</p>
-                <a href="/login" className="text-blue-600 hover:text-blue-700 font-medium">Đăng nhập</a>
-              </div>
-            ) : orders.length === 0 ? (
-              <div className="text-center py-12">
-                <Package className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500">Bạn chưa có đơn hàng nào.</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {orders.map((order) => {
-                  const status = STATUS_LABELS[order.status] || { label: order.status, color: 'bg-gray-100 text-gray-700' };
-                  return (
-                    <div key={order._id} className="border border-gray-100 rounded-2xl p-5 hover:border-blue-200 hover:shadow-md transition">
-                      <div className="flex items-start justify-between mb-4">
-                        <div>
-                          <p className="text-xs text-gray-400 font-mono">#{order._id?.slice(-8)}</p>
-                          <p className="font-semibold text-gray-900 mt-0.5">
-                            {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                          </p>
-                        </div>
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${status.color}`}>
-                          {status.label}
-                        </span>
-                      </div>
-                      <div className="space-y-1.5 mb-4">
-                        {order.items?.map((item: any) => (
-                          <div key={item._id} className="flex justify-between text-sm text-gray-600">
-                            <span>{item.quantity} × {item.product?.name || 'Sản phẩm đã bị xóa'}</span>
-                            <span className="font-medium text-gray-900">{formatPrice(item.price * item.quantity)}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                        <span className="text-sm text-gray-500">Tổng tiền</span>
-                        <span className="font-bold text-blue-600 text-lg">{formatPrice(order.total_amount)}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
+  if (loading) return (
+    <div className="animate-pulse space-y-8">
+      <div className="h-48 bg-slate-50 rounded-3xl border" />
+      <div className="space-y-4">
+        {[1, 2].map(i => <div key={i} className="h-20 bg-slate-50 rounded-2xl border" />)}
+>>>>>>> 5fc969ce61303cf38c206adb974b1a12f69edca3
       </div>
     </div>
+  );
+
+  return (
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={fadeInUp}
+      className="max-w-5xl mx-auto space-y-10"
+    >
+      {/* Header / User Card */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-brand-950 to-slate-900 rounded-3xl p-8 sm:p-10 shadow-xl shadow-slate-200">
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px]" />
+        <motion.div animate={{ x: [0, 20, 0], y: [0, -10, 0] }} transition={{ duration: 10, repeat: Infinity }} className="absolute -top-10 -right-10 w-64 h-64 bg-brand-500/10 rounded-full blur-3xl" />
+
+        <div className="relative z-10 flex flex-col md:flex-row gap-8 items-center md:items-start text-center md:text-left">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 bg-gradient-to-br from-brand-500 to-indigo-600 rounded-full p-1 shadow-lg shadow-brand-500/30">
+            <div className="w-full h-full bg-slate-900 rounded-full flex items-center justify-center border-4 border-slate-900 overflow-hidden">
+              <UserIcon className="w-10 h-10 text-white" />
+            </div>
+          </div>
+
+          <div className="flex-1 space-y-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white mb-1">{user?.name}</h1>
+              <p className="text-slate-400 font-medium flex items-center justify-center md:justify-start gap-2">
+                <Mail className="w-4 h-4" /> {user?.email}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
+              <span className="bg-white/10 backdrop-blur-sm border border-white/10 px-4 py-1.5 rounded-full text-xs font-bold text-cyan-400">
+                ⭐ {user?.role === 'ADMIN' ? 'Administrator' : 'Premium Member'}
+              </span>
+              <span className="bg-white/10 backdrop-blur-sm border border-white/10 px-4 py-1.5 rounded-full text-xs font-bold text-slate-300">
+                📦 {orders.length} đơn hàng
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-6 py-3 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-2xl text-red-400 font-bold text-sm transition-all"
+          >
+            <LogOut className="w-4.5 h-4.5" />
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      {/* Orders List */}
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-brand-50 rounded-xl flex items-center justify-center">
+            <Package className="w-5 h-5 text-brand-600" />
+          </div>
+          <h2 className="text-2xl font-extrabold text-slate-900">Lịch Sử Đơn Hàng</h2>
+        </div>
+
+        {orders.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-3xl border border-slate-100">
+            <Package className="w-16 h-16 text-slate-100 mx-auto mb-4" />
+            <p className="text-slate-400 font-medium">Bạn chưa có đơn hàng nào</p>
+            <Link to="/products" className="text-brand-600 font-bold text-sm hover:underline mt-4 inline-block">Mua sắm ngay →</Link>
+          </div>
+        ) : (
+          <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-4">
+            {orders.map((order: any) => {
+              const cfg = STATUS_CFG[order.status] || STATUS_CFG.PENDING;
+              const isExp = expandedId === order._id;
+              
+              return (
+                <motion.div
+                  key={order._id}
+                  variants={staggerItem}
+                  className="bg-white rounded-2xl border border-slate-100 overflow-hidden hover:border-brand-200 hover:shadow-lg hover:shadow-slate-100 transition-all duration-300"
+                >
+                  <div
+                    className="flex flex-col sm:flex-row sm:items-center gap-4 px-6 py-5 cursor-pointer"
+                    onClick={() => setExpanded(isExp ? null : order._id)}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-[10px] font-bold text-slate-400 font-mono tracking-widest">#{order._id.slice(-8).toUpperCase()}</span>
+                        <span className={`${cfg.bg} ${cfg.cls} text-[10px] font-bold px-2 py-0.5 rounded-md`}>
+                          {cfg.label}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-slate-800 line-clamp-1">
+                        {order.items?.map((i: any) => i.product?.name).join(', ')}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-6 border-t sm:border-t-0 pt-3 sm:pt-0">
+                      <div className="text-right">
+                        <p className="text-sm font-extrabold text-brand-600">{fmt(order.total_amount)}</p>
+                        <p className="text-[10px] font-medium text-slate-400 flex items-center justify-end gap-1">
+                          <Clock className="w-3 h-3" /> {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                        </p>
+                      </div>
+
+                      <div className={`p-2 rounded-lg transition-transform ${isExp ? 'rotate-180 bg-brand-50 text-brand-500' : 'bg-slate-50 text-slate-300'}`}>
+                        <ChevronRight className="w-5 h-5" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <AnimatePresence>
+                    {isExp && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden border-t border-slate-50 bg-slate-50/50"
+                      >
+                        <div className="p-6 space-y-6">
+                          {/* Items */}
+                          <div className="space-y-3">
+                            {order.items?.map((item: any) => (
+                              <div key={item._id} className="flex items-center gap-4">
+                                <img src={item.product?.image_url} alt="" className="w-12 h-12 rounded-lg object-cover bg-white border border-slate-100" />
+                                <div className="flex-1">
+                                  <p className="text-sm font-bold text-slate-800 line-clamp-1">{item.product?.name}</p>
+                                  <p className="text-xs text-slate-400">Số lượng: {item.quantity} · {fmt(item.price)}</p>
+                                </div>
+                                <p className="text-sm font-bold text-slate-700">{fmt(item.price * item.quantity)}</p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Details Grid */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="bg-white p-4 rounded-2xl border border-slate-100 space-y-3">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-2">📦 Giao hàng</p>
+                              <div className="space-y-2">
+                                <p className="text-sm font-bold text-slate-800 flex items-center gap-2"><UserIcon className="w-4 h-4 text-brand-500" /> {order.shipping_name}</p>
+                                <p className="text-sm text-slate-500 flex items-center gap-2"><Phone className="w-4 h-4 text-brand-500" /> {order.shipping_phone}</p>
+                                <p className="text-sm text-slate-500 flex items-start gap-2"><MapPin className="w-4 h-4 text-brand-500 mt-0.5" /> {order.shipping_address}</p>
+                              </div>
+                            </div>
+
+                            <div className="bg-white p-4 rounded-2xl border border-slate-100 space-y-3">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-2">💳 Thanh toán</p>
+                              <div className="space-y-2">
+                                <p className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                  <CreditCard className="w-4 h-4 text-brand-500" />
+                                  {order.payment_method === 'PAYOS' ? '🏦 PayOS - Chuyển khoản' : '💵 COD - Nhận hàng'}
+                                </p>
+                                <p className="text-sm flex items-center gap-2">
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${order.payment_status === 'PAID' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                                    {order.payment_status === 'PAID' ? '✓ Đã thanh toán' : '⏳ Chưa thanh toán'}
+                                  </span>
+                                </p>
+                                {order.payment_method === 'PAYOS' && order.payment_status === 'UNPAID' && order.checkout_url && (
+                                  <a
+                                    href={order.checkout_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 text-xs font-bold text-brand-600 hover:text-brand-700 underline"
+                                  >
+                                    Thanh toán ngay <ExternalLink className="w-3.5 h-3.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
+      </div>
+    </motion.div>
   );
 }

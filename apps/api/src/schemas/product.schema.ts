@@ -12,8 +12,17 @@ export class Product {
   @Prop({ required: true })
   name!: string;
 
+  @Prop({ unique: true, index: true })
+  slug!: string;
+
+  @Prop()
+  sku?: string;
+
   @Prop()
   description?: string;
+
+  @Prop()
+  marketing_description?: string;
 
   @Prop({ required: true })
   price!: number;
@@ -23,6 +32,12 @@ export class Product {
 
   @Prop({ default: 0 })
   stock!: number;
+
+  @Prop({ default: 0 })
+  sold_count!: number;
+
+  @Prop({ default: 0 })
+  view_count!: number;
 
   @Prop()
   skill_level?: string;
@@ -50,6 +65,36 @@ export class Product {
 
   @Prop()
   max_tension?: number;
+
+  @Prop()
+  frame_material?: string;
+
+  @Prop()
+  string_tension?: string;
+
+  @Prop()
+  country?: string;
+
+  @Prop()
+  release_year?: number;
+
+  @Prop()
+  warranty?: string;
+
+  @Prop({ type: [String], default: [] })
+  technologies!: string[];
+
+  @Prop({ default: 0 })
+  attack_rating!: number;
+
+  @Prop({ default: 0 })
+  defense_rating!: number;
+
+  @Prop({ default: 0 })
+  speed_rating!: number;
+
+  @Prop({ default: 0 })
+  control_rating!: number;
 
   @Prop({ default: true })
   is_active!: boolean;

@@ -1,164 +1,141 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { Eye, EyeOff, Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { Mail, Lock, User, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
-import { useAuthStore } from '../store/useAuthStore';
-import { useCartStore } from '../store/useCartStore';
+import { toast } from '../store/useToastStore';
+import logoImg from '../assets/logo.png';
 
 export default function Register() {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
-  const [error, setError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
-  const { setAuth } = useAuthStore();
-  const { fetchCartCount } = useCartStore();
+  const [showPassword, setShowPassword] = useState(false);
 
   const onSubmit = async (data: any) => {
-    setError('');
     try {
-      const res = await api.post('/auth/register', data);
-      if (res.data.access_token) {
-        setAuth(res.data.user, res.data.access_token, res.data.refresh_token);
-        await fetchCartCount();
-        navigate('/');
-      } else {
-        navigate('/login');
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Đăng ký thất bại');
+      await api.post('/auth/register', data);
+      toast.success('Đăng ký thành công! Hãy đăng nhập nhé 🎉');
+      navigate('/login');
+    } catch (e: any) {
+      toast.error(e.response?.data?.message || 'Đăng ký thất bại');
     }
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left Panel */}
-      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-indigo-600 to-blue-700 flex-col items-center justify-center p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          {[...Array(10)].map((_, i) => (
-            <div
-              key={i}
-              className="absolute rounded-full bg-white"
-              style={{
-                width: `${Math.random() * 200 + 50}px`,
-                height: `${Math.random() * 200 + 50}px`,
-                top: `${Math.random() * 100}%`,
-                left: `${Math.random() * 100}%`,
-                transform: 'translate(-50%,-50%)',
-              }}
-            />
-          ))}
-        </div>
-        <div className="relative z-10 text-center text-white">
-          <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-3xl flex items-center justify-center mx-auto mb-6 border border-white/30">
-            <span className="text-white font-black text-4xl">A</span>
-          </div>
-          <h1 className="text-4xl font-black mb-4">Tham gia ngay!</h1>
-          <p className="text-blue-100 text-lg max-w-xs leading-relaxed">
-            Đăng ký để nhận ưu đãi độc quyền và trải nghiệm mua sắm tốt nhất
-          </p>
-          <div className="mt-10 space-y-4">
-            {['Miễn phí vận chuyển đơn từ 2 triệu', 'Bảo hành chính hãng 12 tháng', 'Đổi trả dễ dàng trong 30 ngày'].map(
-              (benefit) => (
-                <div key={benefit} className="flex items-center gap-3 text-left bg-white/10 rounded-xl px-4 py-3 border border-white/20">
-                  <span className="text-green-300">✓</span>
-                  <span className="text-white text-sm">{benefit}</span>
-                </div>
-              )
-            )}
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen flex bg-slate-50 relative overflow-hidden">
+      {/* Background effects */}
+      <div className="absolute inset-0 bg-mesh pointer-events-none" />
+      <motion.div animate={{ x: [0, 25, 0], y: [0, -15, 0] }} transition={{ duration: 12, repeat: Infinity }} className="absolute top-10 right-[15%] w-80 h-80 bg-brand-500/10 rounded-full blur-3xl" />
+      <motion.div animate={{ x: [0, -20, 0], y: [0, 25, 0] }} transition={{ duration: 15, repeat: Infinity }} className="absolute bottom-10 left-[15%] w-[450px] h-[450px] bg-cyan-500/8 rounded-full blur-3xl" />
 
-      {/* Right – Register Form */}
-      <div className="flex-1 flex items-center justify-center bg-white px-6 py-12">
-        <div className="w-full max-w-md">
-          <div className="flex items-center gap-3 mb-10 lg:hidden">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center">
-              <span className="text-white font-black text-lg">A</span>
-            </div>
-            <span className="text-xl font-bold text-gray-900">AMxStore</span>
+      {/* Left panel - form */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-md"
+        >
+          {/* Mobile logo */}
+          <div className="lg:hidden flex items-center gap-2.5 mb-8">
+            <img src={logoImg} alt="AMxStore" className="w-10 h-10 object-contain" />
+            <span className="text-xl font-bold gradient-text">AMxStore</span>
           </div>
 
-          <h2 className="text-3xl font-black text-gray-900 mb-2">Tạo tài khoản 🎉</h2>
-          <p className="text-gray-500 mb-8">Điền thông tin để bắt đầu mua sắm</p>
-
-          {error && (
-            <div className="mb-5 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl flex items-center gap-2">
-              <span className="text-red-500">⚠️</span> {error}
-            </div>
-          )}
+          <h1 className="text-3xl font-extrabold text-slate-900 mb-2">Tham gia ngay! 🚀</h1>
+          <p className="text-slate-500 mb-8">Tạo tài khoản để trải nghiệm dịch vụ tốt nhất</p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Họ và tên</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Họ và tên</label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
                 <input
-                  {...register('name', { required: 'Vui lòng nhập họ tên' })}
+                  {...register('name', { required: true })}
                   type="text"
+                  className="w-full border border-slate-200 rounded-xl pl-11 pr-4 py-3.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
                   placeholder="Nguyễn Văn A"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50 focus:bg-white"
                 />
               </div>
-              {errors.name?.message && <p className="text-red-500 text-xs mt-1">{String(errors.name.message)}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
                 <input
-                  {...register('email', { required: 'Vui lòng nhập email' })}
+                  {...register('email', { required: true })}
                   type="email"
+                  className="w-full border border-slate-200 rounded-xl pl-11 pr-4 py-3.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
                   placeholder="your@email.com"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50 focus:bg-white"
                 />
               </div>
-              {errors.email?.message && <p className="text-red-500 text-xs mt-1">{String(errors.email.message)}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Mật khẩu</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Mật khẩu</label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
                 <input
-                  {...register('password', { required: 'Vui lòng nhập mật khẩu', minLength: { value: 6, message: 'Mật khẩu tối thiểu 6 ký tự' } })}
+                  {...register('password', { required: true, minLength: 6 })}
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-12 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-gray-50 focus:bg-white"
+                  className="w-full border border-slate-200 rounded-xl pl-11 pr-12 py-3.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
+                  placeholder="•••••••• (ít nhất 6 ký tự)"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition">
+                  {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
                 </button>
               </div>
-              {errors.password?.message && <p className="text-red-500 text-xs mt-1">{String(errors.password.message)}</p>}
             </div>
 
-            <button
+            <motion.button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-200 disabled:opacity-60"
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
+              className="w-full bg-gradient-to-r from-brand-500 to-brand-700 text-white py-4 rounded-xl font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 shadow-lg shadow-brand-200 disabled:opacity-60"
             >
               {isSubmitting ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                <>Đăng ký miễn phí <ArrowRight className="w-4 h-4" /></>
+                <>Đăng ký tài khoản <ArrowRight className="w-4 h-4" /></>
               )}
-            </button>
+            </motion.button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-gray-500">
+          <p className="text-center text-sm text-slate-500 mt-8">
             Đã có tài khoản?{' '}
-            <Link to="/login" className="font-bold text-blue-600 hover:text-blue-700">
-              Đăng nhập
+            <Link to="/login" className="text-brand-600 font-semibold hover:text-brand-700 transition">
+              Đăng nhập ngay
             </Link>
           </p>
+        </motion.div>
+      </div>
+
+      {/* Right panel - decorative */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-900 via-brand-950 to-slate-900 p-16 flex-col justify-between relative overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:50px_50px]" />
+        <motion.div animate={{ y: [0, -30, 0] }} transition={{ duration: 9, repeat: Infinity }} className="absolute bottom-20 left-20 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl" />
+
+        <div className="relative z-10 text-right">
+          <div className="flex items-center justify-end gap-3 mb-20">
+            <span className="text-2xl font-bold text-white">AMxStore</span>
+            <img src={logoImg} alt="AMxStore" className="w-12 h-12 object-contain" />
+          </div>
+          <h2 className="text-4xl font-extrabold text-white leading-tight mb-6">
+            Bắt Đầu Hành Trình
+            <span className="block bg-gradient-to-l from-brand-400 to-cyan-400 bg-clip-text text-transparent mt-2">
+              Chinh Phục Sân Đấu
+            </span>
+          </h2>
+          <div className="flex justify-end">
+            <p className="text-slate-400 text-lg leading-relaxed max-w-md">
+              Hàng ngàn sản phẩm chất lượng đang chờ đón bạn. Đăng ký để không bỏ lỡ những ưu đãi hấp dẫn nhất.
+            </p>
+          </div>
         </div>
+        <p className="text-slate-500 text-sm relative z-10 text-right">© 2026 AMxStore Badminton</p>
       </div>
     </div>
   );
