@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -13,6 +13,8 @@ import { CartService } from '../cart/cart.service';
 
 @Injectable()
 export class OrderService {
+  private readonly logger = new Logger(OrderService.name);
+
   constructor(
     @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
     @InjectModel(OrderItem.name)
@@ -25,6 +27,16 @@ export class OrderService {
     if (totalAmount >= 2000000) return 0; // Free shipping trên 2 triệu
     if (totalAmount >= 500000) return 20000;
     return 30000;
+  }
+
+  /**
+   * Tạo orderCode duy nhất cho PayOS (số nguyên, max 9007199254740991)
+   */
+  private generateOrderCode(): number {
+    // Sử dụng timestamp + random để tạo mã duy nhất
+    const timestamp = Date.now() % 1000000000; // 9 chữ số
+    const random = Math.floor(Math.random() * 1000); // 3 chữ số
+    return timestamp * 1000 + random;
   }
 
   async checkout(
@@ -46,6 +58,7 @@ export class OrderService {
     // Validate stock and calculate total
     let subtotal = 0;
     const itemsData = [];
+    const payosItems: { name: string; quantity: number; price: number }[] = [];
 
     for (const item of cart.items) {
       const product = item.product as any;
@@ -66,10 +79,19 @@ export class OrderService {
         quantity: item.quantity,
         price: effectivePrice,
       });
+
+      payosItems.push({
+        name: product.name.substring(0, 256),
+        quantity: item.quantity,
+        price: effectivePrice,
+      });
     }
 
     const shippingFee = this.calculateShippingFee(subtotal);
     const totalAmount = subtotal + shippingFee;
+
+    const isPayOS = checkoutData.payment_method === 'PAYOS';
+    const orderCode = isPayOS ? this.generateOrderCode() : undefined;
 
     // Create order
     const order = new this.orderModel({
@@ -78,15 +100,13 @@ export class OrderService {
       shipping_fee: shippingFee,
       status: OrderStatus.PENDING,
       payment_method: checkoutData.payment_method || 'COD',
-      payment_status:
-        checkoutData.payment_method === 'COD'
-          ? PaymentStatus.UNPAID
-          : PaymentStatus.UNPAID,
+      payment_status: PaymentStatus.UNPAID,
       shipping_address: checkoutData.shipping_address,
       shipping_name: checkoutData.shipping_name,
       shipping_phone: checkoutData.shipping_phone,
       note: checkoutData.note,
       voucher_code: checkoutData.voucher_code,
+      order_code: orderCode,
     });
     const savedOrder = await order.save();
 
@@ -105,6 +125,18 @@ export class OrderService {
 
     // Clear cart
     await this.cartService.clearCart(userId);
+
+    // Nếu là PayOS, trả về thêm thông tin để frontend tạo payment link
+    if (isPayOS) {
+      return {
+        ...savedOrder.toObject(),
+        payos_data: {
+          orderCode,
+          amount: totalAmount,
+          items: payosItems,
+        },
+      };
+    }
 
     return savedOrder;
   }
@@ -197,6 +229,48 @@ export class OrderService {
 
     order.status = status as OrderStatus;
     return order.save();
+  }
+
+  /**
+   * Cập nhật trạng thái thanh toán dựa trên orderCode (PayOS)
+   */
+  async updatePaymentStatus(
+    orderCode: number,
+    paymentStatus: string,
+  ) {
+    this.logger.log(
+      `Updating payment status for orderCode=${orderCode} to ${paymentStatus}`,
+    );
+
+    const order = await this.orderModel.findOne({ order_code: orderCode });
+    if (!order) {
+      this.logger.warn(`Order with orderCode=${orderCode} not found`);
+      return null;
+    }
+
+    order.payment_status = paymentStatus as PaymentStatus;
+
+    // Nếu đã thanh toán, tự động chuyển sang PROCESSING
+    if (paymentStatus === 'PAID' && order.status === OrderStatus.PENDING) {
+      order.status = OrderStatus.PROCESSING;
+    }
+
+    const saved = await order.save();
+    this.logger.log(
+      `Order ${order._id} updated: payment_status=${paymentStatus}, status=${order.status}`,
+    );
+    return saved;
+  }
+
+  /**
+   * Lưu checkout URL vào đơn hàng
+   */
+  async saveCheckoutUrl(orderId: string, checkoutUrl: string) {
+    return this.orderModel.findByIdAndUpdate(
+      orderId,
+      { checkout_url: checkoutUrl },
+      { new: true },
+    );
   }
 
   async cancelOrder(orderId: string, userId: string) {

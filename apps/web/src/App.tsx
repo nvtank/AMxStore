@@ -9,6 +9,7 @@ import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
 import Wishlist from './pages/Wishlist';
+import PaymentResult from './pages/PaymentResult';
 import AdminDashboard from './pages/AdminDashboard';
 import AppLayout from './layouts/AppLayout';
 
@@ -52,6 +53,12 @@ export default function App() {
           <Route path="wishlist" element={
             <ProtectedRoute>
               <Wishlist />
+            </ProtectedRoute>
+          } />
+
+          <Route path="payment-result" element={
+            <ProtectedRoute>
+              <PaymentResult />
             </ProtectedRoute>
           } />
 
