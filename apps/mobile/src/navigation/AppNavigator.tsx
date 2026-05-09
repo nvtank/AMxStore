@@ -11,7 +11,9 @@ import ProductDetailScreen from '../screens/ProductDetailScreen';
 import CartScreen from '../screens/CartScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SearchScreen from '../screens/SearchScreen';
+import WishlistScreen from '../screens/WishlistScreen';
 import PaymentScreen from '../screens/PaymentScreen';
+import CompareScreen from '../screens/CompareScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -29,6 +31,8 @@ function MainTabNavigator() {
             iconName = focused ? 'search' : 'search-outline';
           } else if (route.name === 'Cart') {
             iconName = focused ? 'cart' : 'cart-outline';
+          } else if (route.name === 'Wishlist') {
+            iconName = focused ? 'heart' : 'heart-outline';
           } else if (route.name === 'Profile') {
             iconName = focused ? 'person' : 'person-outline';
           }
@@ -51,6 +55,7 @@ function MainTabNavigator() {
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Trang chủ' }} />
       <Tab.Screen name="Search" component={SearchScreen} options={{ title: 'Tìm kiếm' }} />
+      <Tab.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Yêu thích' }} />
       <Tab.Screen name="Cart" component={CartScreen} options={{ title: 'Giỏ hàng' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Tài khoản' }} />
     </Tab.Navigator>
@@ -68,6 +73,7 @@ export default function AppNavigator({ isAuthenticated, onLogout }: { isAuthenti
             <Stack.Screen name="MainTabs" component={MainTabNavigator} />
             <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
             <Stack.Screen name="Payment" component={PaymentScreen} />
+            <Stack.Screen name="Compare" component={CompareScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -31,6 +31,11 @@ export class VoucherController {
     );
   }
 
+  @Get('active')
+  findActive() {
+    return this.voucherService.findActive();
+  }
+
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Get()

@@ -238,15 +238,23 @@ export default function ProductDetailScreen({ route, navigation }: any) {
       {/* Bottom Bar */}
       <View className="border-t border-gray-100 p-4 flex-row gap-3 bg-white">
         <TouchableOpacity
+          onPress={() => navigation.navigate('Compare', { baseProductId: product._id })}
+          className="flex-1 rounded-xl py-4 items-center flex-row justify-center border border-blue-600 bg-blue-50"
+        >
+          <Ionicons name="git-compare-outline" size={20} color="#2563eb" style={{ marginRight: 8 }} />
+          <Text className="text-blue-600 font-bold text-base">So sánh</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           onPress={addToCart}
           disabled={product.stock <= 0}
-          className={`flex-1 rounded-xl py-4 items-center flex-row justify-center shadow-sm ${
+          className={`flex-[1.5] rounded-xl py-4 items-center flex-row justify-center shadow-sm ${
             product.stock <= 0 ? 'bg-gray-300' : 'bg-blue-600'
           }`}
         >
           <Ionicons name="cart" size={20} color="white" style={{ marginRight: 8 }} />
           <Text className="text-white font-bold text-base">
-            {product.stock <= 0 ? 'Hết hàng' : 'Thêm vào giỏ hàng'}
+            {product.stock <= 0 ? 'Hết hàng' : 'Thêm giỏ hàng'}
           </Text>
         </TouchableOpacity>
       </View>

@@ -6,6 +6,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -164,10 +165,35 @@ export default function ProfileScreen({ navigation }: any) {
                 ))}
               </View>
 
-              <View className="pt-3 border-t border-gray-100 flex-row justify-between items-center">
+              <View className="pt-3 border-t border-gray-100 flex-row justify-between items-center mb-3">
                 <Text className="text-gray-500 font-medium">Tổng thanh toán</Text>
                 <Text className="text-lg font-bold text-blue-600">{formatPrice(order.total_amount)}</Text>
               </View>
+
+              <View className="bg-gray-50 rounded-xl p-3 border border-gray-100 mb-2">
+                <View className="flex-row justify-between items-center mb-1">
+                  <Text className="text-xs text-gray-500">Phương thức</Text>
+                  <Text className="text-xs font-semibold text-gray-900">
+                    {order.payment_method === 'PAYOS' ? '🏦 PayOS' : '💵 COD'}
+                  </Text>
+                </View>
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs text-gray-500">Thanh toán</Text>
+                  <Text className={`text-xs font-bold ${order.payment_status === 'PAID' ? 'text-green-600' : 'text-amber-600'}`}>
+                    {order.payment_status === 'PAID' ? '✓ Đã thanh toán' : '⏳ Chưa thanh toán'}
+                  </Text>
+                </View>
+              </View>
+
+              {order.payment_method === 'PAYOS' && order.payment_status === 'UNPAID' && order.checkout_url && (
+                <TouchableOpacity
+                  onPress={() => Linking.openURL(order.checkout_url)}
+                  className="bg-indigo-50 border border-indigo-100 rounded-xl py-3 items-center flex-row justify-center mt-2"
+                >
+                  <Ionicons name="open-outline" size={16} color="#4f46e5" style={{ marginRight: 6 }} />
+                  <Text className="text-indigo-600 font-bold text-sm">Thanh toán ngay</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ))
         )}

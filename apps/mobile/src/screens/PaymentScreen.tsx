@@ -2,26 +2,16 @@ import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import apiClient from '../services/api';
-
-const VIETQR_ACCOUNT = '1011200567890'; // STK MB Bank
-const BANK_NAME = 'MB';
-const MERCHANT_NAME = 'AMxStore';
-const MERCHANT_CITY = 'HANOI';
-
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(price);
+import { Ionicons } from '@expo/vector-icons';
 
 export default function PaymentScreen() {
   const route = useRoute();
@@ -31,18 +21,18 @@ export default function PaymentScreen() {
 
   const order = (route.params as any)?.order;
 
-  const paymentNote = useMemo(() => {
-    if (!order) return '';
-    return order.payment_reference || `ORDER-${order._id?.slice(-8)}`;
-  }, [order]);
-
-  const qrImage = useMemo(() => {
-    if (!order) return '';
-
-    return `https://img.vietqr.io/image/${BANK_NAME}-${VIETQR_ACCOUNT}-compact2.png?amount=${order.total_amount}&addInfo=${encodeURIComponent(
-      paymentNote
-    )}&accountName=${encodeURIComponent(MERCHANT_NAME)}`;
-  }, [order, paymentNote]);
+  const handleOpenPayOS = async () => {
+    if (!order?.checkout_url) {
+      Alert.alert('Lỗi', 'Không tìm thấy đường dẫn thanh toán PayOS');
+      return;
+    }
+    
+    try {
+      await Linking.openURL(order.checkout_url);
+    } catch (err) {
+      Alert.alert('Lỗi', 'Không thể mở trang thanh toán');
+    }
+  };
 
   const handleConfirmTransfer = async () => {
     if (!order) return;
@@ -83,98 +73,62 @@ export default function PaymentScreen() {
     <SafeAreaView className="flex-1 bg-gray-50">
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <Text className="text-2xl font-bold text-gray-900 mb-3">
-          Thanh toán chuyển khoản
+          Thanh toán qua PayOS
         </Text>
 
-        <View className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-5">
-          <Text className="text-sm text-gray-500 mb-2">
-            Số đơn hàng
+        <View className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mb-5 items-center">
+          <View className="w-20 h-20 bg-blue-50 rounded-full items-center justify-center mb-4">
+            <Ionicons name="card-outline" size={40} color="#2563eb" />
+          </View>
+          
+          <Text className="text-sm text-gray-500 mb-1">
+            Mã đơn hàng
+          </Text>
+          <Text className="font-semibold text-gray-900 mb-4 text-lg">
+            #{order._id?.slice(-8).toUpperCase()}
           </Text>
 
-          <Text className="font-semibold text-gray-900 mb-3">
-            #{order._id?.slice(-8)}
-          </Text>
-
-          <Text className="text-sm text-gray-500">
+          <Text className="text-sm text-gray-500 mb-1">
             Tổng thanh toán
           </Text>
-
-          <Text className="text-3xl font-bold text-blue-600 mb-5">
-            {formatPrice(order.total_amount)}
+          <Text className="text-3xl font-bold text-blue-600 mb-6">
+            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total_amount)}
           </Text>
 
-          <Text className="text-sm text-gray-500 mb-1">
-            Ngân hàng
-          </Text>
-
-          <Text className="font-semibold text-gray-900 mb-3">
-            MB BANK
-          </Text>
-
-          <Text className="text-sm text-gray-500 mb-1">
-            Số tài khoản
-          </Text>
-
-          <Text className="font-semibold text-gray-900 mb-4">
-            {VIETQR_ACCOUNT}
-          </Text>
-
-          <Text className="text-sm text-gray-500 mb-1">
-            Nội dung chuyển khoản
-          </Text>
-
-          <Text className="font-semibold text-red-500 text-base mb-4">
-            {paymentNote}
-          </Text>
-
-          <Text className="text-sm text-gray-500 mb-2">
-            Quét mã VietQR để thanh toán nhanh
-          </Text>
-
-          <View className="items-center justify-center bg-gray-50 p-4 rounded-3xl">
-            <Image
-              source={{ uri: qrImage }}
-              className="w-72 h-72"
-              resizeMode="contain"
-            />
-          </View>
+          <TouchableOpacity
+            onPress={handleOpenPayOS}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 rounded-2xl py-4 flex-row items-center justify-center mb-4"
+          >
+            <Ionicons name="open-outline" size={20} color="white" style={{ marginRight: 8 }} />
+            <Text className="text-white font-bold text-base">
+              Mở trang thanh toán PayOS
+            </Text>
+          </TouchableOpacity>
         </View>
 
         <View className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-6">
           <Text className="text-base font-semibold text-gray-900 mb-3">
-            Hướng dẫn
+            Hướng dẫn thanh toán
           </Text>
 
           <Text className="text-gray-600 mb-2">
-            1. Mở app ngân hàng hoặc ví điện tử.
+            1. Nhấn nút "Mở trang thanh toán PayOS" ở trên.
           </Text>
 
           <Text className="text-gray-600 mb-2">
-            2. Chọn tính năng quét mã QR.
+            2. Trình duyệt sẽ mở cổng thanh toán an toàn.
           </Text>
 
           <Text className="text-gray-600 mb-2">
-            3. Quét mã và kiểm tra:
-          </Text>
-
-          <Text className="text-gray-600 ml-2 mb-1">
-            • Đúng số tài khoản
-          </Text>
-
-          <Text className="text-gray-600 ml-2 mb-1">
-            • Đúng số tiền
-          </Text>
-
-          <Text className="text-gray-600 ml-2 mb-3">
-            • Đúng nội dung chuyển khoản
+            3. Bạn dùng ứng dụng ngân hàng quét mã QR trên màn hình thanh toán.
           </Text>
 
           <Text className="text-gray-600 mb-2">
-            4. Hoàn tất chuyển khoản.
+            4. Sau khi chuyển tiền xong, hệ thống sẽ tự động xác nhận đơn hàng của bạn.
           </Text>
-
+          
           <Text className="text-gray-600">
-            5. Nhấn nút "Xác nhận đã chuyển".
+            5. Nếu thanh toán xong nhưng trạng thái chưa cập nhật, hãy nhấn "Xác nhận đã chuyển" ở dưới.
           </Text>
         </View>
 

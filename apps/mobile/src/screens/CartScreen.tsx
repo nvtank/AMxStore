@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -18,6 +19,10 @@ export default function CartScreen({ navigation }: any) {
   const [cart, setCart] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [checkingOut, setCheckingOut] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'PAYOS'>('PAYOS');
+  const [vouchers, setVouchers] = useState<any[]>([]);
+  const [showVouchers, setShowVouchers] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<any>(null);
   const { isAuthenticated } = useAuth();
 
   const fetchCart = async () => {
@@ -35,11 +40,43 @@ export default function CartScreen({ navigation }: any) {
     useCallback(() => {
       if (isAuthenticated) {
         fetchCart();
+        fetchVouchers();
       } else {
         setLoading(false);
       }
     }, [isAuthenticated])
   );
+
+  const fetchVouchers = async () => {
+    try {
+      const res = await apiClient.get('/vouchers/active');
+      setVouchers(res.data);
+    } catch (err) {
+      console.log('Error fetching vouchers', err);
+    }
+  };
+
+  const handleApplyVoucher = (voucher: any) => {
+    if (cart.total_price < voucher.min_order_amount) {
+      Alert.alert('Chưa đủ điều kiện', `Đơn hàng tối thiểu ${formatPrice(voucher.min_order_amount)} để áp dụng mã này.`);
+      return;
+    }
+    setAppliedVoucher(voucher);
+    setShowVouchers(false);
+    Alert.alert('Thành công', 'Đã áp dụng mã giảm giá!');
+  };
+
+  const getDiscountAmount = () => {
+    if (!appliedVoucher || !cart) return 0;
+    if (appliedVoucher.type === 'PERCENT') {
+      let discount = (cart.total_price * appliedVoucher.value) / 100;
+      if (appliedVoucher.max_discount && discount > appliedVoucher.max_discount) {
+        discount = appliedVoucher.max_discount;
+      }
+      return discount;
+    }
+    return appliedVoucher.value;
+  };
 
   const updateQuantity = async (productId: string, quantity: number) => {
     if (quantity < 1) return;
@@ -68,9 +105,15 @@ export default function CartScreen({ navigation }: any) {
         shipping_address: 'Địa chỉ mặc định',
         shipping_name: 'Khách hàng',
         shipping_phone: '0123456789',
-        payment_method: 'BANK_TRANSFER',
+        payment_method: paymentMethod,
+        voucher_code: appliedVoucher ? appliedVoucher.code : undefined,
       });
-      navigation.navigate('Payment', { order: response.data });
+      if (paymentMethod === 'PAYOS') {
+        navigation.navigate('Payment', { order: response.data });
+      } else {
+        Alert.alert('Thành công', 'Đặt hàng thành công!');
+        navigation.navigate('MainTabs', { screen: 'Profile' });
+      }
     } catch (err: any) {
       Alert.alert('Lỗi', err.response?.data?.message || 'Không thể đặt hàng');
     } finally {
@@ -173,13 +216,74 @@ export default function CartScreen({ navigation }: any) {
         data={cart.items}
         renderItem={renderItem}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={{ paddingVertical: 12 }}
+        contentContainerStyle={{ paddingVertical: 12, paddingHorizontal: 16 }}
       />
 
       <View className="bg-white p-5 border-t border-gray-100 shadow-lg elevation-xl">
-        <View className="flex-row justify-between items-center mb-4">
-          <Text className="text-gray-500 font-medium">Tổng tiền ({cart.items.length} sản phẩm):</Text>
-          <Text className="text-xl font-bold text-blue-600">{formatPrice(cart.total_price)}</Text>
+        {/* Voucher Section */}
+        <TouchableOpacity
+          onPress={() => setShowVouchers(true)}
+          className="flex-row items-center justify-between bg-blue-50 p-3 rounded-xl mb-4 border border-blue-100"
+        >
+          <View className="flex-row items-center">
+            <Ionicons name="ticket-outline" size={24} color="#2563eb" />
+            <Text className="ml-3 font-semibold text-blue-700">
+              {appliedVoucher ? `Đã áp dụng: ${appliedVoucher.code}` : 'Chọn mã giảm giá / Voucher'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#2563eb" />
+        </TouchableOpacity>
+
+        {appliedVoucher && (
+          <View className="flex-row justify-between items-center mb-2">
+            <Text className="text-gray-500 font-medium">Tạm tính:</Text>
+            <Text className="font-medium text-gray-900">{formatPrice(cart.total_price)}</Text>
+          </View>
+        )}
+        
+        {appliedVoucher && (
+          <View className="flex-row justify-between items-center mb-2">
+            <View className="flex-row items-center">
+              <Text className="text-gray-500 font-medium">Giảm giá</Text>
+              <TouchableOpacity onPress={() => setAppliedVoucher(null)} className="ml-2">
+                <Ionicons name="close-circle" size={16} color="#ef4444" />
+              </TouchableOpacity>
+            </View>
+            <Text className="font-medium text-green-600">-{formatPrice(getDiscountAmount())}</Text>
+          </View>
+        )}
+
+        <View className="mb-4">
+          <Text className="text-gray-900 font-bold mb-3">Phương thức thanh toán</Text>
+          <View className="flex-row gap-3">
+            <TouchableOpacity
+              onPress={() => setPaymentMethod('PAYOS')}
+              className={`flex-1 py-3 px-4 rounded-xl border ${
+                paymentMethod === 'PAYOS' ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white'
+              }`}
+            >
+              <Text className={`text-center font-bold ${paymentMethod === 'PAYOS' ? 'text-blue-600' : 'text-gray-600'}`}>
+                PayOS
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setPaymentMethod('COD')}
+              className={`flex-1 py-3 px-4 rounded-xl border ${
+                paymentMethod === 'COD' ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white'
+              }`}
+            >
+              <Text className={`text-center font-bold ${paymentMethod === 'COD' ? 'text-blue-600' : 'text-gray-600'}`}>
+                Thanh toán COD
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View className="flex-row justify-between items-center mb-4 mt-2 border-t border-gray-100 pt-3">
+          <Text className="text-gray-500 font-bold">Tổng thanh toán:</Text>
+          <Text className="text-2xl font-bold text-blue-600">
+            {formatPrice(Math.max(0, cart.total_price - getDiscountAmount()))}
+          </Text>
         </View>
         <TouchableOpacity
           onPress={handleCheckout}
@@ -195,6 +299,55 @@ export default function CartScreen({ navigation }: any) {
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Voucher Modal */}
+      <Modal visible={showVouchers} transparent animationType="slide">
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-white rounded-t-3xl min-h-[50%] max-h-[80%] p-5 pb-8">
+            <View className="flex-row justify-between items-center mb-6">
+              <Text className="text-xl font-bold text-gray-900">Mã giảm giá</Text>
+              <TouchableOpacity onPress={() => setShowVouchers(false)} className="p-2 bg-gray-100 rounded-full">
+                <Ionicons name="close" size={24} color="#374151" />
+              </TouchableOpacity>
+            </View>
+            
+            {vouchers.length === 0 ? (
+              <View className="items-center py-10">
+                <Ionicons name="ticket-outline" size={48} color="#cbd5e1" />
+                <Text className="text-gray-500 mt-4">Không có mã giảm giá nào</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={vouchers}
+                keyExtractor={v => v._id}
+                renderItem={({ item }) => {
+                  const eligible = cart.total_price >= item.min_order_amount;
+                  return (
+                    <TouchableOpacity
+                      onPress={() => eligible ? handleApplyVoucher(item) : Alert.alert('Thông báo', `Đơn hàng tối thiểu ${formatPrice(item.min_order_amount)}`)}
+                      className={`mb-3 border rounded-2xl p-4 flex-row items-center ${
+                        eligible ? 'border-blue-200 bg-blue-50' : 'border-gray-200 bg-gray-50 opacity-60'
+                      }`}
+                    >
+                      <View className="bg-blue-100 p-3 rounded-xl mr-4">
+                        <Ionicons name="gift-outline" size={24} color="#2563eb" />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="font-bold text-gray-900 text-base">{item.code}</Text>
+                        <Text className="text-sm text-gray-600 mt-1">{item.description}</Text>
+                        <Text className="text-xs text-gray-500 mt-1">Đơn tối thiểu: {formatPrice(item.min_order_amount)}</Text>
+                      </View>
+                      {appliedVoucher?._id === item._id && (
+                        <Ionicons name="checkmark-circle" size={24} color="#16a34a" />
+                      )}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

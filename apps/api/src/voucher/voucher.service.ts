@@ -56,6 +56,16 @@ export class VoucherService {
   async findAll() {
     return this.voucherModel.find().sort({ createdAt: -1 }).lean();
   }
+
+  async findActive() {
+    return this.voucherModel
+      .find({
+        isActive: true,
+        $or: [{ expiry_date: { $exists: false } }, { expiry_date: { $gt: new Date() } }],
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+  }
   async create(data: any) {
     data.code = data.code.toUpperCase();
     return new this.voucherModel(data).save();
