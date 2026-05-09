@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Order, OrderDocument, OrderStatus, PaymentStatus } from '../schemas/order.schema';
+import { Order, OrderDocument, OrderStatus, PaymentMethod, PaymentStatus } from '../schemas/order.schema';
 import { OrderItem, OrderItemDocument } from '../schemas/order-item.schema';
 import { Product, ProductDocument } from '../schemas/product.schema';
 import { CartService } from '../cart/cart.service';
@@ -25,7 +25,7 @@ export class OrderService {
     shipping_address: string;
     shipping_name: string;
     shipping_phone: string;
-    payment_method?: string;
+    payment_method?: PaymentMethod;
     note?: string;
     voucher_code?: string;
   }) {
@@ -61,18 +61,23 @@ export class OrderService {
     const totalAmount = subtotal + shippingFee;
 
     // Create order
+    const paymentReference = checkoutData.payment_method === PaymentMethod.BANK_TRANSFER
+      ? `VQ-${Date.now()}-${Math.floor(Math.random() * 10000)}`
+      : undefined;
+
     const order = new this.orderModel({
       user: userId,
       total_amount: totalAmount,
       shipping_fee: shippingFee,
       status: OrderStatus.PENDING,
-      payment_method: checkoutData.payment_method || 'COD',
-      payment_status: checkoutData.payment_method === 'COD' ? PaymentStatus.UNPAID : PaymentStatus.UNPAID,
+      payment_method: checkoutData.payment_method || PaymentMethod.COD,
+      payment_status: PaymentStatus.UNPAID,
       shipping_address: checkoutData.shipping_address,
       shipping_name: checkoutData.shipping_name,
       shipping_phone: checkoutData.shipping_phone,
       note: checkoutData.note,
       voucher_code: checkoutData.voucher_code,
+      payment_reference: paymentReference,
     });
     const savedOrder = await order.save();
 
@@ -122,6 +127,67 @@ export class OrderService {
       const items = await this.orderItemModel.find({ order: order._id }).populate('product', 'name image_url price').lean();
       return { ...order, items };
     }));
+  }
+
+  async confirmPayment(userId: string, orderId: string) {
+    const order = await this.orderModel.findOne({ _id: orderId, user: userId });
+    if (!order) throw new BadRequestException('Đơn hàng không tồn tại');
+    if (order.payment_status === PaymentStatus.PAID) {
+      return order;
+    }
+    if (order.payment_method !== PaymentMethod.BANK_TRANSFER) {
+      throw new BadRequestException('Chỉ đơn thanh toán chuyển khoản mới có thể xác nhận theo cách này');
+    }
+    order.payment_status = PaymentStatus.PAID;
+    if (order.status === OrderStatus.PENDING) {
+      order.status = OrderStatus.PROCESSING;
+    }
+    return order.save();
+  }
+
+  async autoConfirmPendingPayments() {
+    const pendingOrders = await this.orderModel.find({
+      payment_method: PaymentMethod.BANK_TRANSFER,
+      payment_status: PaymentStatus.PENDING,
+      status: OrderStatus.PENDING,
+      createdAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) } // 5 minutes ago
+    });
+
+    const results = [];
+    for (const order of pendingOrders) {
+      order.payment_status = PaymentStatus.PAID;
+      order.status = OrderStatus.PROCESSING;
+      await order.save();
+      results.push(order._id);
+    }
+
+    return {
+      confirmed: results.length,
+      orderIds: results
+    };
+  }
+
+  async handlePaymentWebhook(payload: {
+    orderId?: string;
+    payment_reference?: string;
+    transaction_id?: string;
+    status: string;
+  }) {
+    if (!order) throw new BadRequestException('Đơn hàng không tồn tại');
+    if (payload.status !== 'PAID') {
+      throw new BadRequestException('Webhook chưa xác nhận thanh toán');
+    }
+    if (order.payment_status === PaymentStatus.PAID) {
+      return order;
+    }
+    order.payment_status = PaymentStatus.PAID;
+    if (order.status === OrderStatus.PENDING) {
+      order.status = OrderStatus.PROCESSING;
+    }
+    if (payload.transaction_id) {
+      order.payment_transaction_id = payload.transaction_id;
+    }
+    return order.save();
   }
 
   async updateOrderStatus(orderId: string, status: string) {

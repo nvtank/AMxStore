@@ -8,9 +8,9 @@ import {
   Dimensions,
   FlatList,
   ActivityIndicator,
-  SafeAreaView,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient from '../services/api';
 import { useAuth } from '../context/AuthContext';

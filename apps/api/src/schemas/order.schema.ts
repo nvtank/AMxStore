@@ -15,6 +15,7 @@ export enum PaymentMethod {
   COD = 'COD',
   VNPAY = 'VNPAY',
   MOMO = 'MOMO',
+  BANK_TRANSFER = 'BANK_TRANSFER',
 }
 
 export enum PaymentStatus {
@@ -60,6 +61,9 @@ export class Order {
 
   @Prop()
   voucher_code?: string;
+
+  @Prop()
+  payment_reference?: string;
 
   @Prop()
   payment_transaction_id?: string;

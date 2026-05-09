@@ -9,6 +9,7 @@ import { OrderModule } from './order/order.module';
 import { ReviewModule } from './review/review.module';
 import { VoucherModule } from './voucher/voucher.module';
 import { WishlistModule } from './wishlist/wishlist.module';
+import { PaymentSchedulerModule } from './payment-scheduler/payment-scheduler.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
@@ -40,6 +41,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     ReviewModule,
     VoucherModule,
     WishlistModule,
+    PaymentSchedulerModule,
   ],
   controllers: [AppController],
   providers: [AppService],

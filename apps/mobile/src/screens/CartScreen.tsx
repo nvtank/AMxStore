@@ -5,10 +5,10 @@ import {
   FlatList,
   Image,
   TouchableOpacity,
-  SafeAreaView,
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient from '../services/api';
@@ -64,12 +64,13 @@ export default function CartScreen({ navigation }: any) {
     if (!cart?.items?.length) return;
     setCheckingOut(true);
     try {
-      await apiClient.post('/orders', {
+      const response = await apiClient.post('/orders', {
         shipping_address: 'Địa chỉ mặc định',
-        payment_method: 'COD'
+        shipping_name: 'Khách hàng',
+        shipping_phone: '0123456789',
+        payment_method: 'BANK_TRANSFER',
       });
-      Alert.alert('Thành công', 'Đặt hàng thành công!');
-      fetchCart();
+      navigation.navigate('Payment', { order: response.data });
     } catch (err: any) {
       Alert.alert('Lỗi', err.response?.data?.message || 'Không thể đặt hàng');
     } finally {

@@ -111,6 +111,31 @@ export default function AdminOverview() {
         ))}
       </div>
 
+      {/* Auto Confirm Payments */}
+      <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-2xl p-6 mb-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-bold text-gray-900 mb-1">Tự động xác nhận thanh toán</h3>
+            <p className="text-sm text-gray-600">Tự động xác nhận các đơn BANK_TRANSFER pending sau 5 phút</p>
+          </div>
+          <button
+            onClick={async () => {
+              try {
+                const res = await api.post('/orders/auto-confirm-payments');
+                alert(`✅ Đã xác nhận ${res.data.confirmed} đơn hàng!`);
+                window.location.reload();
+              } catch (error) {
+                alert('❌ Lỗi khi xác nhận thanh toán');
+              }
+            }}
+            className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2"
+          >
+            <TrendingUp className="w-4 h-4" />
+            Xác nhận ngay
+          </button>
+        </div>
+      </div>
+
       {/* Recent Orders */}
       <div className="bg-white rounded-3xl border shadow-sm overflow-hidden">
         <div className="flex items-center justify-between p-6 border-b">

@@ -16,12 +16,15 @@ export default function Login() {
 
   const onSubmit = async (data: any) => {
     setError('');
+    console.log('Login attempt:', data.email);
     try {
       const res = await api.post('/auth/login', data);
+      console.log('Login successful:', res.data.user.email);
       setAuth(res.data.user, res.data.access_token, res.data.refresh_token);
       await fetchCartCount();
       navigate('/');
     } catch (err: any) {
+      console.error('Login error:', err.response?.status, err.response?.data);
       setError(err.response?.data?.message || 'Email hoặc mật khẩu không đúng');
     }
   };

@@ -49,13 +49,16 @@ export class ProductsService {
     if (filters.sortBy) {
       sortOptions[filters.sortBy] = filters.sortOrder === 'asc' ? 1 : -1;
     } else {
-      sortOptions.createdAt = -1;
+      sortOptions.createdAt = -1; // Trả lại sort desc
     }
 
     const count = await this.productModel.countDocuments(query);
     const products = await this.productModel
       .find(query)
-      .populate('category')
+      .populate({
+        path: 'category',
+        match: { _id: { $exists: true } } // Chỉ populate nếu category tồn tại
+      })
       .sort(sortOptions)
       .skip(skip)
       .limit(limit)
@@ -162,8 +165,26 @@ export class ProductsService {
   }
 
   async create(createProductDto: any) {
-    const createdProduct = new this.productModel(createProductDto);
-    return createdProduct.save();
+    try {
+      console.log('Creating product with data:', createProductDto);
+      const createdProduct = new this.productModel(createProductDto);
+      console.log('Product instance created, validating...');
+
+      // Validate before save
+      const validationError = createdProduct.validateSync();
+      if (validationError) {
+        console.error('Validation error:', validationError);
+        throw validationError;
+      }
+
+      console.log('Validation passed, saving...');
+      const savedProduct = await createdProduct.save();
+      console.log('Product created successfully:', savedProduct._id);
+      return savedProduct;
+    } catch (error) {
+      console.error('Error creating product:', error);
+      throw error;
+    }
   }
 
   async update(id: string, updateProductDto: any) {

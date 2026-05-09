@@ -23,9 +23,23 @@ export default function Profile() {
 
   useEffect(() => {
     reset({ name: user?.name, phone: user?.phone, shipping_address: user?.shipping_address });
+
+    if (!user) {
+      setLoadingOrders(false);
+      return;
+    }
+
     api.get('/orders/my-orders')
       .then((res) => setOrders(res.data))
-      .catch(() => setOrders([]))
+      .catch((error) => {
+        console.error('Error loading orders:', error);
+        if (error.response?.status === 401) {
+          toast.error('Vui lòng đăng nhập để xem đơn hàng');
+        } else {
+          toast.error('Không thể tải đơn hàng');
+        }
+        setOrders([]);
+      })
       .finally(() => setLoadingOrders(false));
   }, [user, reset]);
 
@@ -131,6 +145,12 @@ export default function Profile() {
             {loadingOrders ? (
               <div className="space-y-4 animate-pulse">
                 {[1, 2, 3].map((i) => <div key={i} className="h-24 bg-gray-100 rounded-xl" />)}
+              </div>
+            ) : !user ? (
+              <div className="text-center py-12">
+                <User className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                <p className="text-gray-500 mb-4">Vui lòng đăng nhập để xem đơn hàng.</p>
+                <a href="/login" className="text-blue-600 hover:text-blue-700 font-medium">Đăng nhập</a>
               </div>
             ) : orders.length === 0 ? (
               <div className="text-center py-12">
