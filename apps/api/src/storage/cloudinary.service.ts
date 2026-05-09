@@ -12,7 +12,10 @@ export class CloudinaryService {
     });
   }
 
-  async uploadImage(file: Express.Multer.File, folder: string = 'amxstore'): Promise<UploadApiResponse> {
+  async uploadImage(
+    file: Express.Multer.File,
+    folder: string = 'amxstore',
+  ): Promise<UploadApiResponse> {
     return new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
@@ -32,7 +35,10 @@ export class CloudinaryService {
     });
   }
 
-  async uploadMultipleImages(files: Express.Multer.File[], folder: string = 'amxstore'): Promise<string[]> {
+  async uploadMultipleImages(
+    files: Express.Multer.File[],
+    folder: string = 'amxstore',
+  ): Promise<string[]> {
     const urls = await Promise.all(
       files.map(async (file) => {
         const result = await this.uploadImage(file, folder);

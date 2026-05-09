@@ -1,4 +1,13 @@
-import { IsOptional, IsString, IsNumber, IsBoolean, IsIn } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsNumber,
+  IsBoolean,
+  IsIn,
+} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+
+const toBoolean = (value: unknown) => value === true || value === 'true';
 
 export class ProductFilterDto {
   @IsOptional()
@@ -10,10 +19,12 @@ export class ProductFilterDto {
 
   @IsOptional()
   @IsNumber()
+  @Type(() => Number)
   minPrice?: number;
 
   @IsOptional()
   @IsNumber()
+  @Type(() => Number)
   maxPrice?: number;
 
   @IsOptional()
@@ -26,10 +37,12 @@ export class ProductFilterDto {
 
   @IsOptional()
   @IsNumber()
+  @Type(() => Number)
   page?: number;
 
   @IsOptional()
   @IsNumber()
+  @Type(() => Number)
   limit?: number;
 
   @IsOptional()
@@ -41,10 +54,12 @@ export class ProductFilterDto {
   sortOrder?: 'asc' | 'desc';
 
   @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
   @IsBoolean()
   isHot?: boolean;
 
   @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
   @IsBoolean()
   isNew?: boolean;
 }

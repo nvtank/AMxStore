@@ -8,11 +8,13 @@ export class Cart {
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true })
   user!: mongoose.Types.ObjectId;
 
-  @Prop([{
-    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
-    quantity: { type: Number, required: true, default: 1 }
-  }])
-  items!: { product: mongoose.Types.ObjectId, quantity: number }[];
+  @Prop([
+    {
+      product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+      quantity: { type: Number, required: true, default: 1 },
+    },
+  ])
+  items!: { product: mongoose.Types.ObjectId; quantity: number }[];
 }
 
 export const CartSchema = SchemaFactory.createForClass(Cart);

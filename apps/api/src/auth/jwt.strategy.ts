@@ -7,20 +7,20 @@ import { User, UserDocument } from '../schemas/user.schema';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-    constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {
-        super({
-            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-            ignoreExpiration: false,
-            secretOrKey: process.env.JWT_SECRET || 'secret',
-        });
-    }
+  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: process.env.JWT_SECRET || 'secret',
+    });
+  }
 
-    async validate(payload: any) {
-        const user = await this.userModel.findById(payload.sub).exec();
-        if (!user) {
-            throw new UnauthorizedException();
-        }
-        const { password, ...result } = user.toObject();
-        return result;
+  async validate(payload: any) {
+    const user = await this.userModel.findById(payload.sub).exec();
+    if (!user) {
+      throw new UnauthorizedException();
     }
+    const { password, ...result } = user.toObject();
+    return result;
+  }
 }

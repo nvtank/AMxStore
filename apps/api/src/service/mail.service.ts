@@ -20,13 +20,17 @@ export class MailService {
   }
 
   async sendOrderConfirmation(to: string, order: any) {
-    const itemsHtml = order.items?.map((item: any) =>
-      `<tr>
+    const itemsHtml =
+      order.items
+        ?.map(
+          (item: any) =>
+            `<tr>
         <td style="padding:8px;border-bottom:1px solid #eee">${item.product?.name || 'Sản phẩm'}</td>
         <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${item.quantity}</td>
         <td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${item.price?.toLocaleString()}đ</td>
-      </tr>`
-    ).join('') || '';
+      </tr>`,
+        )
+        .join('') || '';
 
     try {
       await this.transporter.sendMail({

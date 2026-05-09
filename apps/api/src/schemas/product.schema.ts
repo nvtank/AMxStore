@@ -1,10 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { randomUUID } from 'crypto';
 import mongoose, { Document } from 'mongoose';
 
 export type ProductDocument = Product & Document;
 
 @Schema({ timestamps: true })
 export class Product {
+  @Prop({ unique: true, index: true, default: () => `SP-${randomUUID()}` })
+  idsanpham!: string;
+
   @Prop({ required: true })
   name!: string;
 

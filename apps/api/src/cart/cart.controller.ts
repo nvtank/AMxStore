@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request, HttpCode } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+  HttpCode,
+} from '@nestjs/common';
 import { CartService } from './cart.service';
 import { JwtAuthGuard } from '../auth/auth.controller';
 
@@ -13,8 +24,15 @@ export class CartController {
   }
 
   @Post('add')
-  addItem(@Request() req: any, @Body() body: { productId: string; quantity?: number }) {
-    return this.cartService.addItem(req.user._id, body.productId, body.quantity || 1);
+  addItem(
+    @Request() req: any,
+    @Body() body: { productId: string; quantity?: number },
+  ) {
+    return this.cartService.addItem(
+      req.user._id,
+      body.productId,
+      body.quantity || 1,
+    );
   }
 
   @Put('update/:productId')
@@ -23,7 +41,11 @@ export class CartController {
     @Param('productId') productId: string,
     @Body('quantity') quantity: number,
   ) {
-    return this.cartService.updateItemQuantity(req.user._id, productId, quantity);
+    return this.cartService.updateItemQuantity(
+      req.user._id,
+      productId,
+      quantity,
+    );
   }
 
   @Delete('remove/:productId')
@@ -38,7 +60,11 @@ export class CartController {
     @Request() req: any,
     @Body() body: { productId: string; quantity: number },
   ) {
-    return this.cartService.updateItemQuantity(req.user._id, body.productId, body.quantity);
+    return this.cartService.updateItemQuantity(
+      req.user._id,
+      body.productId,
+      body.quantity,
+    );
   }
 
   // Mobile-compatible: POST /cart/remove
@@ -49,7 +75,10 @@ export class CartController {
   }
 
   @Post('merge')
-  mergeCart(@Request() req: any, @Body('items') items: { productId: string; quantity: number }[]) {
+  mergeCart(
+    @Request() req: any,
+    @Body('items') items: { productId: string; quantity: number }[],
+  ) {
     return this.cartService.mergeCart(req.user._id, items);
   }
 

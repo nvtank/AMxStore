@@ -14,7 +14,11 @@ export class Category {
   @Prop({ required: true, unique: true })
   slug!: string;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null })
+  @Prop({
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    default: null,
+  })
   parent?: mongoose.Types.ObjectId;
 
   @Prop()
