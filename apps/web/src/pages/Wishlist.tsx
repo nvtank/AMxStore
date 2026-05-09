@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Heart, ShoppingBag, ArrowRight, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import api from '../api/axios';
-import { useCartStore } from '../store/useCartStore';
 import { toast } from '../store/useToastStore';
+import { fadeInUp, staggerContainer, staggerItem } from '../lib/animations';
+import ProductCard from '../components/ProductCard';
 
 export default function Wishlist() {
-  const [wishlist, setWishlist] = useState<any>(null);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { fetchCartCount } = useCartStore();
 
   const fetchWishlist = async () => {
     try {
       const res = await api.get('/wishlist');
-      setWishlist(res.data);
+      setProducts(res.data?.products || []);
     } catch {
       toast.error('Không thể tải danh sách yêu thích');
     } finally {
@@ -21,142 +22,91 @@ export default function Wishlist() {
     }
   };
 
-  useEffect(() => {
-    fetchWishlist();
-  }, []);
+  useEffect(() => { fetchWishlist(); }, []);
 
   const handleRemove = async (productId: string) => {
     try {
       await api.post(`/wishlist/toggle/${productId}`);
+      setProducts(prev => prev.filter(p => p._id !== productId));
       toast.info('Đã xóa khỏi danh sách yêu thích');
-      fetchWishlist();
     } catch {
-      toast.error('Lỗi khi xóa sản phẩm');
+      toast.error('Có lỗi xảy ra');
     }
   };
 
-  const handleAddToCart = async (productId: string, productName: string) => {
-    try {
-      await api.post('/cart/add', { productId, quantity: 1 });
-      await fetchCartCount();
-      toast.success(`Đã thêm "${productName}" vào giỏ hàng!`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Không thể thêm vào giỏ hàng');
-    }
-  };
-
-  const formatPrice = (price: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Sản phẩm yêu thích</h1>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 animate-pulse">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-gray-200 rounded-2xl aspect-square" />
-          ))}
-        </div>
+  if (loading) return (
+    <div className="animate-pulse space-y-6">
+      <div className="h-10 bg-slate-100 rounded-xl w-1/4" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        {[1, 2, 3, 4].map(i => <div key={i} className="aspect-square bg-slate-50 rounded-2xl border" />)}
       </div>
-    );
-  }
-
-  const products = wishlist?.products || [];
-
-  if (products.length === 0) {
-    return (
-      <div className="text-center py-24">
-        <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
-          <Heart className="w-10 h-10 text-red-400" />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Chưa có sản phẩm yêu thích</h2>
-        <p className="text-gray-500 mb-6">Hãy thêm sản phẩm vào danh sách yêu thích của bạn</p>
-        <Link
-          to="/products"
-          className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition"
-        >
-          Khám phá sản phẩm
-        </Link>
-      </div>
-    );
-  }
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-          <Heart className="w-8 h-8 text-red-500 fill-red-500" />
-          Sản phẩm yêu thích
-        </h1>
-        <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full">
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={fadeInUp}
+      className="space-y-8"
+    >
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
+          <Heart className="w-5 h-5 text-red-500 fill-red-500" />
+        </div>
+        <h1 className="text-3xl font-extrabold text-slate-900">Danh Sách Yêu Thích</h1>
+        <span className="bg-slate-100 text-slate-500 text-xs font-bold px-2.5 py-1 rounded-full">
           {products.length} sản phẩm
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {products.map((product: any) => (
-          <div
-            key={product._id}
-            className="group bg-white rounded-2xl border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden"
-          >
-            <div className="relative aspect-square bg-gray-50 overflow-hidden">
-              <Link to={`/products/${product._id}`}>
-                <img
-                  src={product.image_url || 'https://placehold.co/400'}
-                  alt={product.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </Link>
-              <button
-                onClick={() => handleRemove(product._id)}
-                className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-red-50 transition"
-              >
-                <Heart className="w-4 h-4 fill-red-500 text-red-500" />
-              </button>
-            </div>
-            <div className="p-4">
-              <p className="text-xs text-gray-400 uppercase font-medium mb-1">{product.brand}</p>
-              <Link to={`/products/${product._id}`}>
-                <h3 className="font-semibold text-gray-900 hover:text-blue-600 transition line-clamp-2 text-sm mb-3">
-                  {product.name}
-                </h3>
-              </Link>
-              <div className="flex items-center justify-between">
-                <div>
-                  {product.sale_price ? (
-                    <>
-                      <span className="font-bold text-red-600">{formatPrice(product.sale_price)}</span>
-                      <span className="text-xs text-gray-400 line-through ml-1">{formatPrice(product.price)}</span>
-                    </>
-                  ) : (
-                    <span className="font-bold text-blue-600">{formatPrice(product.price)}</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleAddToCart(product._id, product.name)}
-                    disabled={product.stock <= 0}
-                    className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                    title="Thêm vào giỏ hàng"
-                  >
-                    <ShoppingCart className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleRemove(product._id)}
-                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
-                    title="Xóa khỏi yêu thích"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              {product.stock <= 0 && (
-                <p className="text-xs text-red-500 font-medium mt-2">Hết hàng</p>
-              )}
-            </div>
+      {products.length === 0 ? (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center py-20 bg-white rounded-3xl border border-slate-100 shadow-sm"
+        >
+          <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Heart className="w-10 h-10 text-red-200" />
           </div>
-        ))}
-      </div>
-    </div>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">Danh sách trống</h2>
+          <p className="text-slate-400 mb-8">Hãy thêm những sản phẩm bạn thích vào đây nhé!</p>
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-2 bg-brand-600 text-white px-8 py-4 rounded-2xl font-bold text-sm hover:bg-brand-700 transition shadow-lg shadow-brand-100"
+          >
+            Tiếp tục mua sắm
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </motion.div>
+      ) : (
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+        >
+          <AnimatePresence mode="popLayout">
+            {products.map((product) => (
+              <motion.div
+                key={product._id}
+                variants={staggerItem}
+                layout
+                className="relative group"
+              >
+                <ProductCard product={product} />
+                <button
+                  onClick={() => handleRemove(product._id)}
+                  className="absolute top-3 right-3 z-20 p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md text-red-500 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50"
+                  title="Xóa khỏi yêu thích"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      )}
+    </motion.div>
   );
 }
