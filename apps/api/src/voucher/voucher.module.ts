@@ -5,7 +5,9 @@ import { VoucherController } from './voucher.controller';
 import { Voucher, VoucherSchema } from '../schemas/voucher.schema';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Voucher.name, schema: VoucherSchema }])],
+  imports: [
+    MongooseModule.forFeature([{ name: Voucher.name, schema: VoucherSchema }]),
+  ],
   controllers: [VoucherController],
   providers: [VoucherService],
   exports: [VoucherService],

@@ -17,7 +17,11 @@ export class Review {
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true })
   user!: mongoose.Types.ObjectId;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true })
+  @Prop({
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product',
+    required: true,
+  })
   product!: mongoose.Types.ObjectId;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Order' })

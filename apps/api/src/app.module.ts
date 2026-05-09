@@ -22,10 +22,16 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         uri: configService.get<string>('MONGODB_URI'),
         connectionFactory: (connection) => {
           if (connection.readyState === 1) {
-            Logger.log('🚀 Đã kết nối thành công tới MongoDB!', 'MongooseModule');
+            Logger.log(
+              '🚀 Đã kết nối thành công tới MongoDB!',
+              'MongooseModule',
+            );
           }
           connection.on('connected', () => {
-            Logger.log('🚀 Đã kết nối thành công tới MongoDB!', 'MongooseModule');
+            Logger.log(
+              '🚀 Đã kết nối thành công tới MongoDB!',
+              'MongooseModule',
+            );
           });
           connection.on('error', (err: any) => {
             Logger.error('❌ Lỗi kết nối MongoDB:', err, 'MongooseModule');
@@ -46,4 +52,4 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

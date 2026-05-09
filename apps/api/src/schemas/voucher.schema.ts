@@ -3,7 +3,10 @@ import mongoose, { Document } from 'mongoose';
 
 export type VoucherDocument = Voucher & Document;
 
-export enum VoucherType { PERCENT = 'PERCENT', FIXED = 'FIXED' }
+export enum VoucherType {
+  PERCENT = 'PERCENT',
+  FIXED = 'FIXED',
+}
 
 @Schema({ timestamps: true })
 export class Voucher {
@@ -34,7 +37,10 @@ export class Voucher {
   @Prop({ default: 0 })
   used_count!: number;
 
-  @Prop({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: [] })
+  @Prop({
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    default: [],
+  })
   used_by!: mongoose.Types.ObjectId[];
 
   @Prop({ default: true })

@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Review, ReviewDocument } from '../schemas/review.schema';
@@ -8,41 +12,87 @@ import { OrderItem, OrderItemDocument } from '../schemas/order-item.schema';
 export class ReviewService {
   constructor(
     @InjectModel(Review.name) private reviewModel: Model<ReviewDocument>,
-    @InjectModel(OrderItem.name) private orderItemModel: Model<OrderItemDocument>,
+    @InjectModel(OrderItem.name)
+    private orderItemModel: Model<OrderItemDocument>,
   ) {}
 
-  async create(userId: string, data: { productId: string; rating: number; comment?: string; images?: string[]; orderId?: string }) {
+  async create(
+    userId: string,
+    data: {
+      productId: string;
+      rating: number;
+      comment?: string;
+      images?: string[];
+      orderId?: string;
+    },
+  ) {
     // Check verified purchase
     let isVerified = false;
     if (data.orderId) {
-      const orderItem = await this.orderItemModel.findOne({ order: data.orderId, product: data.productId });
+      const orderItem = await this.orderItemModel.findOne({
+        order: data.orderId,
+        product: data.productId,
+      });
       if (orderItem) isVerified = true;
       // Check duplicate
-      const existing = await this.reviewModel.findOne({ user: userId, product: data.productId, order: data.orderId });
-      if (existing) throw new BadRequestException('Bạn đã đánh giá sản phẩm này cho đơn hàng này rồi');
+      const existing = await this.reviewModel.findOne({
+        user: userId,
+        product: data.productId,
+        order: data.orderId,
+      });
+      if (existing)
+        throw new BadRequestException(
+          'Bạn đã đánh giá sản phẩm này cho đơn hàng này rồi',
+        );
     }
 
     return new this.reviewModel({
-      user: userId, product: data.productId, order: data.orderId,
-      rating: data.rating, comment: data.comment, images: data.images || [],
+      user: userId,
+      product: data.productId,
+      order: data.orderId,
+      rating: data.rating,
+      comment: data.comment,
+      images: data.images || [],
       isVerifiedPurchase: isVerified,
     }).save();
   }
 
-  async getByProduct(productId: string, page = 1, limit = 10, sortBy = 'createdAt') {
+  async getByProduct(
+    productId: string,
+    page = 1,
+    limit = 10,
+    sortBy = 'createdAt',
+  ) {
     const skip = (page - 1) * limit;
     const sort: any = sortBy === 'rating' ? { rating: -1 } : { createdAt: -1 };
-    const reviews = await this.reviewModel.find({ product: productId, isApproved: true }).populate('user', 'name').sort(sort).skip(skip).limit(limit).lean();
-    const total = await this.reviewModel.countDocuments({ product: productId, isApproved: true });
+    const reviews = await this.reviewModel
+      .find({ product: productId, isApproved: true })
+      .populate('user', 'name')
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean();
+    const total = await this.reviewModel.countDocuments({
+      product: productId,
+      isApproved: true,
+    });
     return { data: reviews, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async likeReview(reviewId: string) {
-    return this.reviewModel.findByIdAndUpdate(reviewId, { $inc: { likes: 1 } }, { new: true });
+    return this.reviewModel.findByIdAndUpdate(
+      reviewId,
+      { $inc: { likes: 1 } },
+      { new: true },
+    );
   }
 
   async dislikeReview(reviewId: string) {
-    return this.reviewModel.findByIdAndUpdate(reviewId, { $inc: { dislikes: 1 } }, { new: true });
+    return this.reviewModel.findByIdAndUpdate(
+      reviewId,
+      { $inc: { dislikes: 1 } },
+      { new: true },
+    );
   }
 
   async deleteReview(reviewId: string, userId?: string) {
@@ -54,7 +104,11 @@ export class ReviewService {
   }
 
   async moderateReview(reviewId: string, isApproved: boolean) {
-    return this.reviewModel.findByIdAndUpdate(reviewId, { isApproved }, { new: true });
+    return this.reviewModel.findByIdAndUpdate(
+      reviewId,
+      { isApproved },
+      { new: true },
+    );
   }
 
   async getAllReviews(page = 1, limit = 20) {
