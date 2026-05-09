@@ -24,11 +24,13 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [error, setError] = useState('');
 
   const navigation = useNavigation<any>();
   const { logout: authLogout } = useAuth();
 
   const fetchProducts = useCallback(async (pageNum: number = 1, categoryId?: string | null) => {
+    setError('');
     try {
       const params: any = { page: pageNum, limit: 20 };
       if (categoryId) params.category = categoryId;
@@ -43,6 +45,7 @@ export default function HomeScreen() {
       setHasMore(data.length >= 20);
     } catch (err) {
       console.error(err);
+      setError('Không thể tải sản phẩm. Vui lòng kiểm tra kết nối đến backend.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -214,7 +217,11 @@ export default function HomeScreen() {
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-20">
-              <Text className="text-gray-400 text-base">Không có sản phẩm nào</Text>
+              {error ? (
+                <Text className="text-red-500 text-center text-base px-6">{error}</Text>
+              ) : (
+                <Text className="text-gray-400 text-base">Không có sản phẩm nào</Text>
+              )}
             </View>
           }
         />

@@ -57,7 +57,7 @@ export default function AuthScreen() {
   const handleGithubAuth = () => {
     console.log('Github Auth');
   };
-
+  
   return (
     <SafeAreaView className="flex-1 bg-blue-50">
       <KeyboardAvoidingView

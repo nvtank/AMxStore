@@ -33,8 +33,8 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  // @UseGuards(JwtAuthGuard, RolesGuard)
+  // @Roles('ADMIN')
   @Post()
   @UseInterceptors(FilesInterceptor('images', 5))
   async create(@Body() createProductDto: any, @UploadedFiles() files?: Express.Multer.File[]) {
