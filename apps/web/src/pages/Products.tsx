@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import api from '../api/axios';
 import { useAuthStore } from '../store/useAuthStore';
 import ProductCard from '../components/ProductCard';
@@ -8,6 +9,7 @@ import FilterSidebar from '../components/FilterSidebar';
 import SearchBar from '../components/SearchBar';
 import SkeletonCard from '../components/SkeletonCard';
 import { toast } from '../store/useToastStore';
+import { staggerContainer, staggerItem } from '../lib/animations';
 
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,6 +18,7 @@ export default function Products() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [wishlistedIds, setWishlistedIds] = useState<Set<string>>(new Set());
+  const [showMobileFilter, setShowMobileFilter] = useState(false);
   const { user } = useAuthStore();
 
   const filters = {
@@ -55,13 +58,8 @@ export default function Products() {
     } catch { /* silent fail */ }
   }, [user]);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
-  useEffect(() => {
-    fetchWishlist();
-  }, [fetchWishlist]);
+  useEffect(() => { fetchProducts(); }, [fetchProducts]);
+  useEffect(() => { fetchWishlist(); }, [fetchWishlist]);
 
   const handleAddToWishlist = async (productId: string) => {
     if (!user) { toast.info('Vui lòng đăng nhập để yêu thích sản phẩm'); return; }
@@ -76,7 +74,6 @@ export default function Products() {
     } catch { toast.error('Không thể cập nhật yêu thích'); }
   };
 
-
   const handleFilterChange = (newFilters: any) => {
     const params = new URLSearchParams();
     if (newFilters.page && newFilters.page > 1) params.set('page', String(newFilters.page));
@@ -90,9 +87,7 @@ export default function Products() {
     setSearchParams(params);
   };
 
-  const handleSearch = (query: string) => {
-    handleFilterChange({ ...filters, search: query, page: 1 });
-  };
+  const handleSearch = (query: string) => handleFilterChange({ ...filters, search: query, page: 1 });
 
   const handlePageChange = (page: number) => {
     handleFilterChange({ ...filters, page });
@@ -102,84 +97,114 @@ export default function Products() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      >
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Khám Phá Vợt Cầu Lông</h1>
-          <p className="text-gray-500 mt-1">{total} sản phẩm được tìm thấy</p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            Khám Phá <span className="gradient-text">Vợt Cầu Lông</span>
+          </h1>
+          <p className="text-slate-500 mt-2">{total} sản phẩm được tìm thấy</p>
         </div>
-        <SearchBar onSearch={handleSearch} />
-      </div>
+        <div className="flex items-center gap-3">
+          <SearchBar onSearch={handleSearch} />
+          <button
+            onClick={() => setShowMobileFilter(!showMobileFilter)}
+            className="lg:hidden p-3 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition"
+          >
+            <SlidersHorizontal className="w-5 h-5 text-slate-500" />
+          </button>
+        </div>
+      </motion.div>
 
-      {/* Main Content */}
+      {/* Main */}
       <div className="flex flex-col lg:flex-row gap-6">
-        <FilterSidebar filters={filters} onFilterChange={handleFilterChange} />
+        <div className={`${showMobileFilter ? 'block' : 'hidden'} lg:block`}>
+          <FilterSidebar filters={filters} onFilterChange={handleFilterChange} />
+        </div>
 
         <div className="flex-1">
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }).map((_, i) => (
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+              {Array.from({ length: 8 }).map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="text-gray-400 text-lg">Không tìm thấy sản phẩm nào phù hợp</p>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-center py-24 bg-white rounded-2xl border border-slate-100"
+            >
+              <div className="text-5xl mb-4">🏸</div>
+              <p className="text-slate-400 text-lg font-medium">Không tìm thấy sản phẩm nào</p>
               <button
                 onClick={() => handleFilterChange({ page: 1, limit: 20 })}
-                className="mt-4 text-blue-600 hover:underline text-sm"
+                className="mt-4 text-brand-600 hover:text-brand-700 text-sm font-medium hover:underline transition"
               >
                 Xóa bộ lọc
               </button>
-            </div>
+            </motion.div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                {products.map((product) => (
-                  <ProductCard
-                    key={product._id}
-                    product={product}
-                    onAddToWishlist={handleAddToWishlist}
-                    isWishlisted={wishlistedIds.has(product._id)}
-                  />
+              <motion.div
+                variants={staggerContainer}
+                initial="hidden"
+                animate="visible"
+                className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5"
+              >
+                {products.map(product => (
+                  <motion.div key={product._id} variants={staggerItem}>
+                    <ProductCard
+                      product={product}
+                      onAddToWishlist={handleAddToWishlist}
+                      isWishlisted={wishlistedIds.has(product._id)}
+                    />
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-8">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 }}
+                  className="flex items-center justify-center gap-2 mt-10"
+                >
                   <button
                     onClick={() => handlePageChange(filters.page - 1)}
                     disabled={filters.page <= 1}
-                    className="p-2 rounded-lg border hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                    className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition bg-white"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-5 h-5 text-slate-500" />
                   </button>
-
                   {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
                     const page = i + 1;
                     return (
                       <button
                         key={page}
                         onClick={() => handlePageChange(page)}
-                        className={`w-10 h-10 rounded-lg text-sm font-medium transition ${
+                        className={`w-11 h-11 rounded-xl text-sm font-semibold transition ${
                           filters.page === page
-                            ? 'bg-blue-600 text-white'
-                            : 'border hover:bg-gray-50 text-gray-600'
+                            ? 'bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-md shadow-brand-200'
+                            : 'border border-slate-200 hover:bg-slate-50 text-slate-600 bg-white'
                         }`}
                       >
                         {page}
                       </button>
                     );
                   })}
-
                   <button
                     onClick={() => handlePageChange(filters.page + 1)}
                     disabled={filters.page >= totalPages}
-                    className="p-2 rounded-lg border hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                    className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition bg-white"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-5 h-5 text-slate-500" />
                   </button>
-                </div>
+                </motion.div>
               )}
             </>
           )}
