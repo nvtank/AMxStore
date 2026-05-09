@@ -45,7 +45,7 @@ export default function Profile() {
       <div className="h-48 bg-slate-50 rounded-3xl border" />
       <div className="space-y-4">
         {[1, 2].map(i => <div key={i} className="h-20 bg-slate-50 rounded-2xl border" />)}
->>>>>>> 5fc969ce61303cf38c206adb974b1a12f69edca3
+
       </div>
     </div>
   );
