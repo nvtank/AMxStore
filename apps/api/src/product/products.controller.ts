@@ -27,6 +27,10 @@ import { CloudinaryService } from '../storage/cloudinary.service';
 import { AiService } from '../service/ai.service';
 import { AuthService } from '../auth/auth.service';
 
+import { Model } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { Product, ProductDocument } from '../schemas/product.schema';
+
 @Controller('products')
 export class ProductsController {
   constructor(
@@ -34,6 +38,7 @@ export class ProductsController {
     private readonly cloudinaryService: CloudinaryService,
     private readonly aiService: AiService,
     private readonly authService: AuthService,
+    @InjectModel(Product.name) private productModel: Model<ProductDocument>,
   ) {}
 
   @Post('compare-ai')
@@ -46,43 +51,53 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard)
   @Get('recommendations-ai')
   async recommendationsAi(@Request() req: any) {
+    console.log('--- START AI RECOMMENDATION ---');
     try {
-      // Lấy top 20 sản phẩm để AI phân tích
-      const productsRes = await this.productsService.findAll({ limit: 20 });
-      const products = productsRes.data || [];
+      if (!req.user) {
+        console.log('AI Error: User not found in request');
+        return { reason: "Vui lòng đăng nhập để nhận gợi ý", products: [] };
+      }
+
+      console.log('AI: Fetching products...');
+      const products = await this.productModel.find({ is_active: true }).limit(10).lean();
+      console.log(`AI: Found ${products.length} products`);
       
-      // req.user đã được JwtStrategy điền đầy đủ thông tin từ DB
       const user = req.user;
+      console.log(`AI: Requesting Gemini for user ${user.name || user.email}`);
 
       const aiRes = await this.aiService.getRecommendations(user, products);
+      
       if (!aiRes) {
+        console.log('AI: Gemini returned null, using fallback');
         return { 
-          reason: "Hiện tại shop đang có nhiều mẫu vợt mới, hãy xem qua danh sách bên dưới nhé!", 
+          reason: "Hiện tại shop đang có nhiều mẫu vợt mới, hãy xem qua nhé!", 
           products: products.slice(0, 3) 
         };
       }
 
-      // Lấy thông tin chi tiết các sản phẩm được gợi ý
+      console.log('AI: Gemini success, parsing IDs...');
       const recommendedProducts = await Promise.all(
-        aiRes.recommended_product_ids.map(async (id: string) => {
+        (aiRes.recommended_product_ids || []).map(async (id: string) => {
           try {
-            return await this.productsService.findOne(id);
+            return await this.productModel.findById(id).lean();
           } catch {
             return null;
           }
         })
       );
 
-      const filteredProducts = recommendedProducts.filter(p => p !== null);
+      const filtered = recommendedProducts.filter(p => p !== null);
+      console.log(`AI: Sending ${filtered.length} recommendations`);
 
       return {
         reason: aiRes.reason,
-        products: filteredProducts.length > 0 ? filteredProducts : products.slice(0, 3)
+        products: filtered.length > 0 ? filtered : products.slice(0, 3)
       };
     } catch (error) {
-      console.error('Recommendations AI Controller Error:', error);
+      console.error('--- AI RECOMMENDATION CRITICAL ERROR ---');
+      console.error(error);
       return { 
-        reason: "Khám phá các sản phẩm nổi bật của shop", 
+        reason: "Gợi ý sản phẩm nổi bật", 
         products: [] 
       };
     }
@@ -91,8 +106,7 @@ export class ProductsController {
   @Post('ai-consultant')
   async aiConsultant(@Body() body: any) {
     try {
-      const productsRes = await this.productsService.findAll({ limit: 30 });
-      const products = productsRes.data || [];
+      const products = await this.productModel.find({ is_active: true }).limit(20).lean();
       
       const userProfile = {
         name: "Người dùng",
@@ -106,9 +120,9 @@ export class ProductsController {
       if (!aiRes) return { reason: "AI bận, hãy thử lại sau", products: [] };
 
       const recommendedProducts = await Promise.all(
-        aiRes.recommended_product_ids.map(async (id: string) => {
+        (aiRes.recommended_product_ids || []).map(async (id: string) => {
           try {
-            return await this.productsService.findOne(id);
+            return await this.productModel.findById(id).lean();
           } catch {
             return null;
           }
@@ -123,11 +137,6 @@ export class ProductsController {
       console.error('AI Consultant Error:', error);
       return { reason: "Lỗi hệ thống", products: [] };
     }
-  }
-
-  @Get()
-  findAll(@Query() filters: ProductFilterDto) {
-    return this.productsService.findAll(filters);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -145,6 +154,11 @@ export class ProductsController {
   @Get('search')
   search(@Query('q') query: string, @Query('limit') limit: number) {
     return this.productsService.searchProducts(query, limit);
+  }
+
+  @Get()
+  findAll(@Query() filters: ProductFilterDto) {
+    return this.productsService.findAll(filters);
   }
 
   @Get(':id')

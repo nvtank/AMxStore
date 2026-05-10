@@ -47,9 +47,14 @@ export default function HomeScreen() {
     setRecLoading(true);
     try {
       const res = await apiClient.get('/products/recommendations-ai');
+      console.log('AI recommendations SUCCESS:', res.data);
       setRecommendations(res.data);
-    } catch (err) {
-      console.error('AI Recommendations error', err);
+    } catch (err: any) {
+      console.log('--- AI RECOMMENDATION ERROR ---');
+      console.log('STATUS:', err.response?.status);
+      console.log('DATA:', err.response?.data);
+      console.log('URL:', err.config?.url);
+      console.error(err);
     } finally {
       setRecLoading(false);
     }
