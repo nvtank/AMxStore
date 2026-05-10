@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { Product, ProductDocument } from '../schemas/product.schema';
 import { Review, ReviewDocument } from '../schemas/review.schema';
 import { OrderItem, OrderItemDocument } from '../schemas/order-item.schema';
@@ -142,6 +142,9 @@ export class ProductsService {
   }
 
   async findOne(id: string) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('ID sản phẩm không hợp lệ');
+    }
     const product: any = await this.productModel
       .findOne({ _id: id, is_active: true })
       .populate('category')
