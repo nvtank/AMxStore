@@ -9,6 +9,7 @@ import {
   Param,
   Query,
   UseGuards,
+  Request,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -23,12 +24,106 @@ import { JwtAuthGuard } from '../auth/auth.controller';
 import { RolesGuard, Roles } from '../auth/guards/roles.guard';
 import { CloudinaryService } from '../storage/cloudinary.service';
 
+import { AiService } from '../service/ai.service';
+import { AuthService } from '../auth/auth.service';
+
 @Controller('products')
 export class ProductsController {
   constructor(
     private readonly productsService: ProductsService,
     private readonly cloudinaryService: CloudinaryService,
+    private readonly aiService: AiService,
+    private readonly authService: AuthService,
   ) {}
+
+  @Post('compare-ai')
+  async compareAi(@Body() body: { p1Id: string; p2Id: string }) {
+    const p1 = await this.productsService.findOne(body.p1Id);
+    const p2 = await this.productsService.findOne(body.p2Id);
+    return this.aiService.compareProducts(p1, p2);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('recommendations-ai')
+  async recommendationsAi(@Request() req: any) {
+    try {
+      // Lấy top 20 sản phẩm để AI phân tích
+      const productsRes = await this.productsService.findAll({ limit: 20 });
+      const products = productsRes.data || [];
+      
+      // req.user đã được JwtStrategy điền đầy đủ thông tin từ DB
+      const user = req.user;
+
+      const aiRes = await this.aiService.getRecommendations(user, products);
+      if (!aiRes) {
+        return { 
+          reason: "Hiện tại shop đang có nhiều mẫu vợt mới, hãy xem qua danh sách bên dưới nhé!", 
+          products: products.slice(0, 3) 
+        };
+      }
+
+      // Lấy thông tin chi tiết các sản phẩm được gợi ý
+      const recommendedProducts = await Promise.all(
+        aiRes.recommended_product_ids.map(async (id: string) => {
+          try {
+            return await this.productsService.findOne(id);
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      const filteredProducts = recommendedProducts.filter(p => p !== null);
+
+      return {
+        reason: aiRes.reason,
+        products: filteredProducts.length > 0 ? filteredProducts : products.slice(0, 3)
+      };
+    } catch (error) {
+      console.error('Recommendations AI Controller Error:', error);
+      return { 
+        reason: "Khám phá các sản phẩm nổi bật của shop", 
+        products: [] 
+      };
+    }
+  }
+
+  @Post('ai-consultant')
+  async aiConsultant(@Body() body: any) {
+    try {
+      const productsRes = await this.productsService.findAll({ limit: 30 });
+      const products = productsRes.data || [];
+      
+      const userProfile = {
+        name: "Người dùng",
+        skill_level: body.skillLevel || 'Người mới chơi',
+        play_style: body.playStyle || 'Cân bằng',
+        wrist_strength: body.wristStrength || 'Trung bình',
+        budget: body.budget || 'Mọi mức giá'
+      };
+
+      const aiRes = await this.aiService.getRecommendations(userProfile, products);
+      if (!aiRes) return { reason: "AI bận, hãy thử lại sau", products: [] };
+
+      const recommendedProducts = await Promise.all(
+        aiRes.recommended_product_ids.map(async (id: string) => {
+          try {
+            return await this.productsService.findOne(id);
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      return {
+        reason: aiRes.reason,
+        products: recommendedProducts.filter(p => p !== null)
+      };
+    } catch (error) {
+      console.error('AI Consultant Error:', error);
+      return { reason: "Lỗi hệ thống", products: [] };
+    }
+  }
 
   @Get()
   findAll(@Query() filters: ProductFilterDto) {

@@ -20,10 +20,20 @@ export default function CompareScreen({ route, navigation }: any) {
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPicker, setShowPicker] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<any>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     fetchData();
   }, [baseProductId]);
+
+  useEffect(() => {
+    if (baseProduct && compareProduct) {
+      fetchAiComparison();
+    } else {
+      setAiAnalysis(null);
+    }
+  }, [compareProduct]);
 
   const fetchData = async () => {
     try {
@@ -40,6 +50,21 @@ export default function CompareScreen({ route, navigation }: any) {
       console.log('Error fetching compare data', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAiComparison = async () => {
+    setAiLoading(true);
+    try {
+      const res = await apiClient.post('/products/compare-ai', {
+        p1Id: baseProduct._id,
+        p2Id: compareProduct._id
+      });
+      setAiAnalysis(res.data);
+    } catch (err) {
+      console.log('AI comparison error', err);
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -135,6 +160,74 @@ export default function CompareScreen({ route, navigation }: any) {
           {renderProductColumn(baseProduct, true)}
           {renderProductColumn(compareProduct, false)}
         </View>
+
+        {/* AI Analysis Section */}
+        {(aiLoading || aiAnalysis) && (
+          <View className="mt-8">
+            <View className="flex-row items-center mb-4 gap-2">
+              <View className="w-8 h-8 bg-indigo-600 rounded-lg items-center justify-center">
+                <Ionicons name="sparkles" size={18} color="#fff" />
+              </View>
+              <Text className="text-xl font-bold text-gray-900">AI Phân tích & Đánh giá</Text>
+            </View>
+
+            {aiLoading ? (
+              <View className="bg-white rounded-3xl p-8 items-center border border-indigo-100 shadow-sm">
+                <ActivityIndicator size="small" color="#4f46e5" />
+                <Text className="text-indigo-600 font-medium mt-4">AI đang phân tích các thông số...</Text>
+              </View>
+            ) : aiAnalysis && (
+              <View className="bg-white rounded-[35px] overflow-hidden border border-indigo-100 shadow-sm mb-6">
+                <View className="bg-indigo-600 p-6">
+                  <Text className="text-indigo-100 text-[10px] font-bold uppercase tracking-widest mb-1">Tóm tắt so sánh</Text>
+                  <Text className="text-white text-base font-bold leading-6">{aiAnalysis.comparison_summary}</Text>
+                </View>
+                
+                <View className="p-6">
+                  {/* Pros & Cons Grid */}
+                  <View className="flex-row gap-4 mb-6">
+                    <View className="flex-1 bg-green-50 rounded-2xl p-4 border border-green-100">
+                      <Text className="text-green-700 font-bold text-[10px] mb-3 uppercase" numberOfLines={1}>Ưu điểm: {baseProduct.brand}</Text>
+                      {aiAnalysis.p1_pros?.map((p: string, i: number) => (
+                        <Text key={i} className="text-green-600 text-[11px] mb-1">• {p}</Text>
+                      ))}
+                    </View>
+                    <View className="flex-1 bg-green-50 rounded-2xl p-4 border border-green-100">
+                      <Text className="text-green-700 font-bold text-[10px] mb-3 uppercase" numberOfLines={1}>Ưu điểm: {compareProduct.brand}</Text>
+                      {aiAnalysis.p2_pros?.map((p: string, i: number) => (
+                        <Text key={i} className="text-green-600 text-[11px] mb-1">• {p}</Text>
+                      ))}
+                    </View>
+                  </View>
+
+                  {/* Suitability */}
+                  <View className="mb-6">
+                    <View className="flex-row items-start bg-gray-50 p-4 rounded-2xl mb-3">
+                      <Ionicons name="school-outline" size={20} color="#4b5563" style={{ marginRight: 12 }} />
+                      <View className="flex-1">
+                        <Text className="text-gray-900 font-bold text-sm">Người mới chơi</Text>
+                        <Text className="text-gray-500 text-xs mt-1 leading-5">{aiAnalysis.beginner_suitability}</Text>
+                      </View>
+                    </View>
+                    <View className="flex-row items-start bg-gray-50 p-4 rounded-2xl">
+                      <Ionicons name="trophy-outline" size={20} color="#4b5563" style={{ marginRight: 12 }} />
+                      <View className="flex-1">
+                        <Text className="text-gray-900 font-bold text-sm">Người chơi chuyên nghiệp</Text>
+                        <Text className="text-gray-500 text-xs mt-1 leading-5">{aiAnalysis.pro_suitability}</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Recommendation */}
+                  <View className="bg-indigo-50 p-5 rounded-3xl border border-indigo-100">
+                    <Text className="text-indigo-800 font-bold text-sm mb-2">💡 Lời khuyên từ chuyên gia AI</Text>
+                    <Text className="text-indigo-600 text-xs leading-5 font-medium">{aiAnalysis.recommendation}</Text>
+                  </View>
+                </View>
+              </View>
+            )}
+          </View>
+        )}
       </ScrollView>
 
       {/* Select Product Modal */}

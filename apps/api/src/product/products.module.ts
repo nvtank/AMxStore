@@ -10,6 +10,9 @@ import { Review, ReviewSchema } from '../schemas/review.schema';
 import { OrderItem, OrderItemSchema } from '../schemas/order-item.schema';
 import { StorageModule } from '../storage/storage.module';
 
+import { AiService } from '../service/ai.service';
+import { AuthModule } from '../auth/auth.module';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -19,9 +22,10 @@ import { StorageModule } from '../storage/storage.module';
       { name: OrderItem.name, schema: OrderItemSchema },
     ]),
     StorageModule,
+    AuthModule,
   ],
   controllers: [ProductsController, CategoriesController],
-  providers: [ProductsService, CategoriesService],
+  providers: [ProductsService, CategoriesService, AiService],
   exports: [ProductsService],
 })
 export class ProductsModule {}

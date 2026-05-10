@@ -10,10 +10,12 @@ import HomeScreen from '../screens/HomeScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import CartScreen from '../screens/CartScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import SearchScreen from '../screens/SearchScreen';
+import ProductsScreen from '../screens/ProductsScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import PaymentScreen from '../screens/PaymentScreen';
 import CompareScreen from '../screens/CompareScreen';
+import CheckoutScreen from '../screens/CheckoutScreen';
+import AiConsultantScreen from '../screens/AiConsultantScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -27,8 +29,8 @@ function MainTabNavigator() {
 
           if (route.name === 'Home') {
             iconName = focused ? 'home' : 'home-outline';
-          } else if (route.name === 'Search') {
-            iconName = focused ? 'search' : 'search-outline';
+          } else if (route.name === 'Products') {
+            iconName = focused ? 'grid' : 'grid-outline';
           } else if (route.name === 'Cart') {
             iconName = focused ? 'cart' : 'cart-outline';
           } else if (route.name === 'Wishlist') {
@@ -37,16 +39,16 @@ function MainTabNavigator() {
             iconName = focused ? 'person' : 'person-outline';
           }
 
-          return <Ionicons name={iconName} size={size} color={color} />;
+          return <Ionicons name={iconName as any} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#2563eb', // Blue
+        tabBarActiveTintColor: '#2563eb',
         tabBarInactiveTintColor: 'gray',
         headerShown: false,
         tabBarStyle: {
           borderTopWidth: 1,
           borderTopColor: '#f3f4f6',
-          elevation: 0, // for Android
-          shadowOpacity: 0, // for iOS
+          elevation: 0,
+          shadowOpacity: 0,
           height: 60,
           paddingBottom: 10,
           paddingTop: 10,
@@ -54,7 +56,17 @@ function MainTabNavigator() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Trang chủ' }} />
-      <Tab.Screen name="Search" component={SearchScreen} options={{ title: 'Tìm kiếm' }} />
+      <Tab.Screen name="Products" component={ProductsScreen} options={{ title: 'Sản phẩm' }} />
+      <Tab.Screen 
+        name="AiConsultant" 
+        component={AiConsultantScreen} 
+        options={{ 
+          title: 'AI Tư vấn',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="bulb-outline" size={size} color={color} />
+          ),
+        }} 
+      />
       <Tab.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Yêu thích' }} />
       <Tab.Screen name="Cart" component={CartScreen} options={{ title: 'Giỏ hàng' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Tài khoản' }} />
@@ -73,6 +85,7 @@ export default function AppNavigator({ isAuthenticated, onLogout }: { isAuthenti
             <Stack.Screen name="MainTabs" component={MainTabNavigator} />
             <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
             <Stack.Screen name="Payment" component={PaymentScreen} />
+            <Stack.Screen name="Checkout" component={CheckoutScreen} />
             <Stack.Screen name="Compare" component={CompareScreen} />
           </>
         )}

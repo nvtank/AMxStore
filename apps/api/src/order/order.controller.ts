@@ -46,15 +46,21 @@ export class OrderController {
         cancelUrl: `${frontendUrl}/payment-result`,
       });
 
-      // Lưu checkout URL vào order
-      await this.orderService.saveCheckoutUrl(
+      // Lưu thông tin thanh toán vào order
+      const updatedOrder = await this.orderService.savePaymentDetails(
         order._id.toString(),
         paymentLink.checkoutUrl,
+        paymentLink.qrCode,
       );
 
+      if (!updatedOrder) {
+        throw new Error('Không thể cập nhật thông tin thanh toán cho đơn hàng');
+      }
+
       return {
-        ...order,
-        checkoutUrl: paymentLink.checkoutUrl,
+        ...(updatedOrder.toObject ? updatedOrder.toObject() : updatedOrder),
+        checkout_url: paymentLink.checkoutUrl,
+        qr_code: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentLink.qrCode)}`,
       };
     }
 
@@ -90,17 +96,24 @@ export class OrderController {
     return this.orderService.handlePaymentWebhook(body);
   }
 
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Post('auto-confirm-payments')
   autoConfirmPendingPayments() {
     return this.orderService.autoConfirmPendingPayments();
   }
 
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Put(':id/status')
   updateStatus(@Param('id') id: string, @Body('status') status: string) {
     return this.orderService.updateOrderStatus(id, status);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @Get()
+  getAllOrders(@Query('status') status?: string) {
+    return this.orderService.getAllOrders(status);
   }
 }

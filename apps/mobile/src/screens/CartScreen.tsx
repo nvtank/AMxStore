@@ -99,26 +99,12 @@ export default function CartScreen({ navigation }: any) {
 
   const handleCheckout = async () => {
     if (!cart?.items?.length) return;
-    setCheckingOut(true);
-    try {
-      const response = await apiClient.post('/orders', {
-        shipping_address: 'Địa chỉ mặc định',
-        shipping_name: 'Khách hàng',
-        shipping_phone: '0123456789',
-        payment_method: paymentMethod,
-        voucher_code: appliedVoucher ? appliedVoucher.code : undefined,
-      });
-      if (paymentMethod === 'PAYOS') {
-        navigation.navigate('Payment', { order: response.data });
-      } else {
-        Alert.alert('Thành công', 'Đặt hàng thành công!');
-        navigation.navigate('MainTabs', { screen: 'Profile' });
-      }
-    } catch (err: any) {
-      Alert.alert('Lỗi', err.response?.data?.message || 'Không thể đặt hàng');
-    } finally {
-      setCheckingOut(false);
-    }
+    navigation.navigate('Checkout', { 
+      cart, 
+      paymentMethod, 
+      appliedVoucher,
+      discountAmount: getDiscountAmount()
+    });
   };
 
   const formatPrice = (price: number) =>
