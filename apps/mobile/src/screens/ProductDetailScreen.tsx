@@ -88,6 +88,30 @@ export default function ProductDetailScreen({ route, navigation }: any) {
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
+  const handleBuyNow = async () => {
+    if (!isAuthenticated) {
+      Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để mua hàng');
+      return;
+    }
+    try {
+      setLoading(true);
+      // 1. Thêm vào giỏ hàng
+      await apiClient.post('/cart/add', { productId, quantity });
+      // 2. Lấy thông tin giỏ hàng mới nhất
+      const res = await apiClient.get('/cart');
+      // 3. Chuyển sang màn hình Checkout
+      navigation.navigate('Checkout', { 
+        cart: res.data, 
+        paymentMethod: 'PAYOS',
+        discountAmount: 0 
+      });
+    } catch (err: any) {
+      Alert.alert('Lỗi', err.response?.data?.message || 'Không thể tiến hành mua hàng');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-white">
@@ -239,22 +263,34 @@ export default function ProductDetailScreen({ route, navigation }: any) {
       <View className="border-t border-gray-100 p-4 flex-row gap-3 bg-white">
         <TouchableOpacity
           onPress={() => navigation.navigate('Compare', { baseProductId: product._id })}
-          className="flex-1 rounded-xl py-4 items-center flex-row justify-center border border-blue-600 bg-blue-50"
+          className="w-14 h-14 rounded-2xl items-center justify-center border border-gray-200 bg-gray-50"
         >
-          <Ionicons name="git-compare-outline" size={20} color="#2563eb" style={{ marginRight: 8 }} />
-          <Text className="text-blue-600 font-bold text-base">So sánh</Text>
+          <Ionicons name="git-compare-outline" size={24} color="#4b5563" />
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={addToCart}
           disabled={product.stock <= 0}
-          className={`flex-[1.5] rounded-xl py-4 items-center flex-row justify-center shadow-sm ${
+          className={`w-14 h-14 rounded-2xl items-center justify-center border border-blue-600 ${
+            product.stock <= 0 ? 'bg-gray-100 border-gray-200' : 'bg-blue-50'
+          }`}
+        >
+          <Ionicons 
+            name="cart-outline" 
+            size={24} 
+            color={product.stock <= 0 ? "#9ca3af" : "#2563eb"} 
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={handleBuyNow}
+          disabled={product.stock <= 0}
+          className={`flex-1 rounded-2xl py-4 items-center justify-center shadow-lg ${
             product.stock <= 0 ? 'bg-gray-300' : 'bg-blue-600'
           }`}
         >
-          <Ionicons name="cart" size={20} color="white" style={{ marginRight: 8 }} />
-          <Text className="text-white font-bold text-base">
-            {product.stock <= 0 ? 'Hết hàng' : 'Thêm giỏ hàng'}
+          <Text className="text-white font-bold text-lg">
+            {product.stock <= 0 ? 'Hết hàng' : 'Mua ngay'}
           </Text>
         </TouchableOpacity>
       </View>

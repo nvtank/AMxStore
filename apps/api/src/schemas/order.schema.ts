@@ -74,6 +74,9 @@ export class Order {
 
   @Prop()
   checkout_url?: string;
+
+  @Prop()
+  qr_code?: string;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);

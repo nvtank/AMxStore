@@ -7,13 +7,13 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   PENDING:    { label: 'Chờ xử lý',  cls: 'bg-amber-50 text-amber-600'   },
   PROCESSING: { label: 'Đang xử lý', cls: 'bg-blue-50 text-blue-600'     },
   SHIPPED:    { label: 'Đang giao',  cls: 'bg-indigo-50 text-indigo-600'  },
-  DELIVERED:  { label: 'Đã giao',    cls: 'bg-emerald-50 text-emerald-700'},
+  DELIVERED:  { label: 'Giao hàng thành công',    cls: 'bg-emerald-50 text-emerald-700'},
   CANCELLED:  { label: 'Đã hủy',     cls: 'bg-red-50 text-red-500'       },
 };
 
 const NEXT_STATUS: Record<string, string[]> = {
   PENDING:    ['PROCESSING', 'CANCELLED'],
-  PROCESSING: ['SHIPPED', 'CANCELLED'],
+  PROCESSING: ['DELIVERED', 'CANCELLED'],
   SHIPPED:    ['DELIVERED'],
   DELIVERED:  [],
   CANCELLED:  [],
@@ -25,7 +25,7 @@ const fmt = (p: number) =>
 export default function AdminOrders() {
   const [orders, setOrders]       = useState<any[]>([]);
   const [loading, setLoading]     = useState(true);
-  const [filter, setFilter]       = useState('');
+  const [filter, setFilter]       = useState('PENDING');
   const [expandedId, setExpanded] = useState<string | null>(null);
 
   useEffect(() => { fetchOrders(); }, [filter]);
@@ -68,27 +68,46 @@ export default function AdminOrders() {
             {orders.length}
           </span>
         </div>
-        <select
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
-          className="border border-slate-200 rounded-xl px-3 py-2 text-[13px] bg-white
-            text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400
-            cursor-pointer"
-        >
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(STATUS_CFG).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
-          ))}
-        </select>
+      </div>
+
+      {/* Status Tabs */}
+      <div className="flex bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm">
+        {[
+          { id: 'PENDING', label: 'Chờ xử lý', icon: '⏳' },
+          { id: 'PROCESSING', label: 'Đang xử lý', icon: '📦' },
+          { id: 'DELIVERED', label: 'Đã giao', icon: '✅' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setFilter(tab.id === 'ALL' ? '' : tab.id)}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold transition-all
+              ${(filter === tab.id || (tab.id === 'ALL' && filter === ''))
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-100'
+                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}
+          >
+            <span className="text-sm">{tab.icon}</span>
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* List */}
       <div className="space-y-2">
-        {orders.length === 0 ? (
+        {orders.filter(o => {
+          if (filter === 'PENDING') return o.status === 'PENDING';
+          if (filter === 'PROCESSING') return o.status === 'PROCESSING' || o.status === 'SHIPPED';
+          if (filter === 'DELIVERED') return o.status === 'DELIVERED';
+          return true;
+        }).length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 py-16 text-center text-slate-400 text-sm">
             Không có đơn hàng nào
           </div>
-        ) : orders.map(order => {
+        ) : orders.filter(o => {
+          if (filter === 'PENDING') return o.status === 'PENDING';
+          if (filter === 'PROCESSING') return o.status === 'PROCESSING' || o.status === 'SHIPPED';
+          if (filter === 'DELIVERED') return o.status === 'DELIVERED';
+          return true;
+        }).map(order => {
           const sc      = STATUS_CFG[order.status] || STATUS_CFG.PENDING;
           const isExp   = expandedId === order._id;
           const nexts   = NEXT_STATUS[order.status] || [];

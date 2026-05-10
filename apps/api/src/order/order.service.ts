@@ -269,7 +269,7 @@ export class OrderService {
     // Validate status transition
     const validTransitions: Record<string, string[]> = {
       PENDING: ['PROCESSING', 'CANCELLED'],
-      PROCESSING: ['SHIPPED', 'CANCELLED'],
+      PROCESSING: ['SHIPPED', 'CANCELLED', 'DELIVERED'],
       SHIPPED: ['DELIVERED'],
       DELIVERED: [],
       CANCELLED: [],
@@ -333,12 +333,13 @@ export class OrderService {
   }
 
   /**
-   * Lưu checkout URL vào đơn hàng
+   * Lưu thông tin thanh toán vào đơn hàng
    */
-  async saveCheckoutUrl(orderId: string, checkoutUrl: string) {
+  async savePaymentDetails(orderId: string, checkoutUrl: string, qrCode: string) {
     return this.orderModel.findByIdAndUpdate(
       orderId,
-      { checkout_url: checkoutUrl },
+      { checkout_url: checkoutUrl, qr_code: qrCode },
+
       { returnDocument: 'after' },
     );
   }
