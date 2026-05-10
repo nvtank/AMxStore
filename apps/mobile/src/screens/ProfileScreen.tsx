@@ -128,13 +128,22 @@ export default function ProfileScreen({ navigation }: any) {
             </View>
             <Text className="text-xl font-bold text-gray-900 mb-1">{user?.name || 'Người dùng'}</Text>
             <Text className="text-sm text-gray-500 mb-4">{user?.email}</Text>
-            <TouchableOpacity 
-              onPress={handleLogout}
-              className="flex-row items-center bg-red-50 px-5 py-2.5 rounded-full"
-            >
-              <Ionicons name="log-out-outline" size={18} color="#ef4444" />
-              <Text className="text-red-500 font-semibold ml-2">Đăng xuất</Text>
-            </TouchableOpacity>
+            <View className="flex-row gap-3">
+              <TouchableOpacity 
+                onPress={() => navigation.navigate('ChangePassword')}
+                className="flex-row items-center bg-blue-50 px-5 py-2.5 rounded-full"
+              >
+                <Ionicons name="lock-closed-outline" size={18} color="#2563eb" />
+                <Text className="text-blue-600 font-semibold ml-2">Đổi mật khẩu</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                onPress={handleLogout}
+                className="flex-row items-center bg-red-50 px-5 py-2.5 rounded-full"
+              >
+                <Ionicons name="log-out-outline" size={18} color="#ef4444" />
+                <Text className="text-red-500 font-semibold ml-2">Đăng xuất</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 

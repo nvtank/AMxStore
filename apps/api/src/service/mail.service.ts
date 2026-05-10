@@ -17,6 +17,10 @@ export class MailService {
         pass: this.configService.get('MAIL_PASS'),
       },
     });
+    // Verify transporter connectivity at startup to surface SMTP config issues early
+    this.transporter.verify()
+      .then(() => this.logger.log('✅ SMTP transporter is ready'))
+      .catch((err) => this.logger.error(`❌ SMTP transporter verification failed: ${err.message || err}`));
   }
 
   async sendOrderConfirmation(to: string, order: any) {
@@ -97,6 +101,29 @@ export class MailService {
       });
     } catch (error) {
       this.logger.error(`❌ Lỗi gửi email shipping: ${error}`);
+    }
+  }
+
+  async sendResetCode(to: string, code: string) {
+    try {
+      await this.transporter.sendMail({
+        from: `"AMxStore" <${this.configService.get('MAIL_USER', 'noreply@amxstore.vn')}>`,
+        to,
+        subject: `🔑 Mã xác nhận đặt lại mật khẩu của bạn`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:30px;background:#fff;border:1px solid #eee;border-radius:12px">
+            <h2 style="color:#1f2937;text-align:center">Đặt lại mật khẩu</h2>
+            <p style="color:#4b5563;text-align:center">Sử dụng mã dưới đây để đặt lại mật khẩu của bạn. Mã này sẽ hết hạn sau 10 phút.</p>
+            <div style="background:#f3f4f6;padding:20px;border-radius:12px;text-align:center;margin:30px 0">
+              <span style="font-size:32px;font-weight:bold;letter-spacing:5px;color:#2563eb">${code}</span>
+            </div>
+            <p style="color:#9ca3af;font-size:12px;text-align:center">Nếu bạn không yêu cầu thay đổi mật khẩu, vui lòng bỏ qua email này.</p>
+          </div>
+        `,
+      });
+      this.logger.log(`📧 Mã reset password đã gửi tới ${to}`);
+    } catch (error) {
+      this.logger.error(`❌ Lỗi gửi email reset code: ${error}`);
     }
   }
 }

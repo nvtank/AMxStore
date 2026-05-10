@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { User, UserSchema } from '../schemas/user.schema';
 import { Cart, CartSchema } from '../schemas/cart.schema';
+import { MailModule } from '../service/mail.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { Cart, CartSchema } from '../schemas/cart.schema';
       { name: User.name, schema: UserSchema },
       { name: Cart.name, schema: CartSchema },
     ]),
+    MailModule,
   ],
   providers: [AuthService, JwtStrategy],
   controllers: [AuthController],

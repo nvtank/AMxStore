@@ -10,13 +10,16 @@ const getExpoHost = () => {
     '';
   if (!host) return null;
   const hostname = host.split(':')[0];
-  return `http://${hostname}:3001`;
+  return `http://${hostname}:3002`;
 };
 
-const API_URL =
+const rawApiBase =
   process.env.EXPO_PUBLIC_API_URL ||
   getExpoHost() ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:3001' : 'http://localhost:3001');
+  (Platform.OS === 'android' ? 'http://10.0.2.2:3002' : 'http://localhost:3002');
+
+// Ensure the client includes the server's global `/api` prefix
+const API_URL = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase.replace(/\/$/, '')}/api`;
 
 const apiClient = axios.create({
     baseURL: API_URL,

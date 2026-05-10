@@ -16,6 +16,8 @@ import PaymentScreen from '../screens/PaymentScreen';
 import CompareScreen from '../screens/CompareScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import AiConsultantScreen from '../screens/AiConsultantScreen';
+import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
+import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -79,7 +81,10 @@ export default function AppNavigator({ isAuthenticated, onLogout }: { isAuthenti
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
-          <Stack.Screen name="Auth" component={AuthScreen} />
+          <>
+            <Stack.Screen name="Auth" component={AuthScreen} />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          </>
         ) : (
           <>
             <Stack.Screen name="MainTabs" component={MainTabNavigator} />
@@ -87,6 +92,7 @@ export default function AppNavigator({ isAuthenticated, onLogout }: { isAuthenti
             <Stack.Screen name="Payment" component={PaymentScreen} />
             <Stack.Screen name="Checkout" component={CheckoutScreen} />
             <Stack.Screen name="Compare" component={CompareScreen} />
+            <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
           </>
         )}
       </Stack.Navigator>
