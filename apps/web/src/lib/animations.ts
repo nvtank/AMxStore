@@ -1,36 +1,36 @@
 // Reusable Framer Motion variants for consistent animations across the app
 
-export const fadeIn = {
+export const fadeIn: any = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
 };
 
-export const fadeInUp = {
+export const fadeInUp: any = {
   hidden: { opacity: 0, y: 40 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
 };
 
-export const fadeInDown = {
+export const fadeInDown: any = {
   hidden: { opacity: 0, y: -20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
 };
 
-export const fadeInLeft = {
+export const fadeInLeft: any = {
   hidden: { opacity: 0, x: -40 },
   visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
 };
 
-export const fadeInRight = {
+export const fadeInRight: any = {
   hidden: { opacity: 0, x: 40 },
   visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
 };
 
-export const scaleIn = {
+export const scaleIn: any = {
   hidden: { opacity: 0, scale: 0.9 },
   visible: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: 'easeOut' } },
 };
 
-export const staggerContainer = {
+export const staggerContainer: any = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -38,7 +38,7 @@ export const staggerContainer = {
   },
 };
 
-export const staggerContainerSlow = {
+export const staggerContainerSlow: any = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -46,38 +46,38 @@ export const staggerContainerSlow = {
   },
 };
 
-export const staggerItem = {
+export const staggerItem: any = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
 };
 
-export const slideInFromBottom = {
+export const slideInFromBottom: any = {
   hidden: { opacity: 0, y: 60 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } },
 };
 
-export const hoverScale = {
+export const hoverScale: any = {
   scale: 1.03,
   transition: { duration: 0.2, ease: 'easeOut' },
 };
 
-export const hoverScaleSmall = {
+export const hoverScaleSmall: any = {
   scale: 1.02,
   transition: { duration: 0.2, ease: 'easeOut' },
 };
 
-export const tapScale = {
+export const tapScale: any = {
   scale: 0.97,
 };
 
-export const pageTransition = {
+export const pageTransition: any = {
   initial: { opacity: 0, y: 20 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
   exit: { opacity: 0, y: -10, transition: { duration: 0.2 } },
 };
 
 // Floating animation for decorative elements
-export const floatingVariant = (duration: number = 6) => ({
+export const floatingVariant = (duration: number = 6): any => ({
   animate: {
     y: [0, -15, 0],
     transition: {
