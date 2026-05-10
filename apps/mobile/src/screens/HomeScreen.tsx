@@ -226,6 +226,14 @@ export default function HomeScreen() {
           }
         />
       )}
+
+      {/* Floating Action Button for Chat Assistant */}
+      <TouchableOpacity
+        onPress={() => navigation.navigate('ChatAssistant')}
+        className="absolute bottom-6 right-6 bg-blue-600 w-14 h-14 rounded-full items-center justify-center shadow-lg elevation-xl z-50 border-2 border-white"
+      >
+        <Text className="text-2xl">🤖</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }

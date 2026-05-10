@@ -71,7 +71,7 @@ export class VoucherService {
     return new this.voucherModel(data).save();
   }
   async update(id: string, data: any) {
-    return this.voucherModel.findByIdAndUpdate(id, data, { new: true });
+    return this.voucherModel.findByIdAndUpdate(id, data, { returnDocument: 'after' });
   }
   async remove(id: string) {
     return this.voucherModel.findByIdAndDelete(id);

@@ -61,6 +61,13 @@ export class OrderController {
     return order;
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @Get()
+  getAllOrders(@Query('status') status?: string) {
+    return this.orderService.getAllOrders(status);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('my-orders')
   getUserOrders(@Request() req: any) {
@@ -90,14 +97,14 @@ export class OrderController {
     return this.orderService.handlePaymentWebhook(body);
   }
 
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Post('auto-confirm-payments')
   autoConfirmPendingPayments() {
     return this.orderService.autoConfirmPendingPayments();
   }
 
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Put(':id/status')
   updateStatus(@Param('id') id: string, @Body('status') status: string) {

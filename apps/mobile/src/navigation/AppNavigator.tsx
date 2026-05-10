@@ -14,6 +14,7 @@ import SearchScreen from '../screens/SearchScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import PaymentScreen from '../screens/PaymentScreen';
 import CompareScreen from '../screens/CompareScreen';
+import ChatAssistantScreen from '../screens/ChatAssistantScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -74,6 +75,7 @@ export default function AppNavigator({ isAuthenticated, onLogout }: { isAuthenti
             <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
             <Stack.Screen name="Payment" component={PaymentScreen} />
             <Stack.Screen name="Compare" component={CompareScreen} />
+            <Stack.Screen name="ChatAssistant" component={ChatAssistantScreen} />
           </>
         )}
       </Stack.Navigator>

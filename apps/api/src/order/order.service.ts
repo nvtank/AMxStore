@@ -339,7 +339,7 @@ export class OrderService {
     return this.orderModel.findByIdAndUpdate(
       orderId,
       { checkout_url: checkoutUrl },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
