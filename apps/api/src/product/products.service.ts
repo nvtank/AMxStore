@@ -248,7 +248,7 @@ export class ProductsService {
 
   async update(id: string, updateProductDto: UpdateProductDto) {
     const product = await this.productModel
-      .findByIdAndUpdate(id, updateProductDto, { new: true })
+      .findByIdAndUpdate(id, updateProductDto, { returnDocument: 'after' })
       .exec();
     if (!product) throw new NotFoundException('Sản phẩm không tồn tại');
     return product;
@@ -256,7 +256,7 @@ export class ProductsService {
 
   async updateStatus(id: string, isActive: boolean) {
     const product = await this.productModel
-      .findByIdAndUpdate(id, { is_active: isActive }, { new: true })
+      .findByIdAndUpdate(id, { is_active: isActive }, { returnDocument: 'after' })
       .exec();
     if (!product) throw new NotFoundException('Sản phẩm không tồn tại');
     return product;
@@ -264,7 +264,7 @@ export class ProductsService {
 
   async remove(id: string) {
     return this.productModel
-      .findByIdAndUpdate(id, { is_active: false }, { new: true })
+      .findByIdAndUpdate(id, { is_active: false }, { returnDocument: 'after' })
       .exec();
   }
 }

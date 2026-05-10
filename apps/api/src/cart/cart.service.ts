@@ -15,7 +15,7 @@ export class CartService {
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
   ) {}
 
-  async getCart(userId: string) {
+  private async getCartDoc(userId: string) {
     let cart = await this.cartModel
       .findOne({ user: userId })
       .populate('items.product')
@@ -27,6 +27,34 @@ export class CartService {
     return cart;
   }
 
+  async getCart(userId: string) {
+    const cart = await this.cartModel
+      .findOne({ user: userId })
+      .populate('items.product')
+      .lean();
+      
+    if (!cart) {
+      const newCart = new this.cartModel({ user: userId, items: [] });
+      await newCart.save();
+      return { ...newCart.toObject(), total_price: 0, total_amount: 0 };
+    }
+
+    let total_price = 0;
+    const formattedItems = cart.items.map((item: any) => {
+      const product = item.product;
+      const price = product ? (product.sale_price || product.price || 0) : 0;
+      total_price += price * item.quantity;
+      return { ...item, price };
+    });
+
+    return { 
+      ...cart, 
+      items: formattedItems,
+      total_price, 
+      total_amount: total_price 
+    };
+  }
+
   async addItem(userId: string, productId: string, quantity: number = 1) {
     // Validate stock
     const product = await this.productModel.findById(productId);
@@ -34,9 +62,9 @@ export class CartService {
     if (product.stock <= 0)
       throw new BadRequestException('Sản phẩm đã hết hàng');
 
-    const cart = await this.getCart(userId);
+    const cart = await this.getCartDoc(userId);
     const existingItem = cart.items.find(
-      (item) => item.product._id.toString() === productId,
+      (item) => item.product._id.toString() === productId || (item.product as any)._id?.toString() === productId,
     );
 
     if (existingItem) {
@@ -77,9 +105,9 @@ export class CartService {
       );
     }
 
-    const cart = await this.getCart(userId);
+    const cart = await this.getCartDoc(userId);
     const item = cart.items.find(
-      (item) => item.product._id.toString() === productId,
+      (item) => item.product._id.toString() === productId || (item.product as any)._id?.toString() === productId,
     );
     if (!item) throw new NotFoundException('Sản phẩm không có trong giỏ hàng');
 
@@ -89,9 +117,9 @@ export class CartService {
   }
 
   async removeItem(userId: string, productId: string) {
-    const cart = await this.getCart(userId);
+    const cart = await this.getCartDoc(userId);
     cart.items = cart.items.filter(
-      (item) => item.product._id.toString() !== productId,
+      (item) => item.product._id.toString() !== productId && (item.product as any)._id?.toString() !== productId,
     );
     await cart.save();
     return this.getCart(userId);
@@ -101,11 +129,11 @@ export class CartService {
     userId: string,
     localItems: { productId: string; quantity: number }[],
   ) {
-    const cart = await this.getCart(userId);
+    const cart = await this.getCartDoc(userId);
 
     for (const localItem of localItems) {
       const existingItem = cart.items.find(
-        (item) => item.product._id.toString() === localItem.productId,
+        (item) => item.product._id.toString() === localItem.productId || (item.product as any)._id?.toString() === localItem.productId,
       );
 
       if (existingItem) {
@@ -126,9 +154,9 @@ export class CartService {
   }
 
   async clearCart(userId: string) {
-    const cart = await this.getCart(userId);
+    const cart = await this.getCartDoc(userId);
     cart.items = [];
     await cart.save();
-    return cart;
+    return this.getCart(userId);
   }
 }

@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -23,6 +24,9 @@ export default function CartScreen({ navigation }: any) {
   const [vouchers, setVouchers] = useState<any[]>([]);
   const [showVouchers, setShowVouchers] = useState(false);
   const [appliedVoucher, setAppliedVoucher] = useState<any>(null);
+  const [shippingName, setShippingName] = useState('');
+  const [shippingPhone, setShippingPhone] = useState('');
+  const [shippingAddress, setShippingAddress] = useState('');
   const { isAuthenticated } = useAuth();
 
   const fetchCart = async () => {
@@ -99,12 +103,14 @@ export default function CartScreen({ navigation }: any) {
 
   const handleCheckout = async () => {
     if (!cart?.items?.length) return;
+
     navigation.navigate('Checkout', { 
       cart, 
       paymentMethod, 
       appliedVoucher,
       discountAmount: getDiscountAmount()
     });
+
   };
 
   const formatPrice = (price: number) =>
@@ -238,6 +244,33 @@ export default function CartScreen({ navigation }: any) {
             <Text className="font-medium text-green-600">-{formatPrice(getDiscountAmount())}</Text>
           </View>
         )}
+
+        <View className="mb-4">
+          <Text className="text-gray-900 font-bold mb-3">Thông tin giao hàng</Text>
+          <View className="space-y-3">
+            <TextInput
+              placeholder="Họ và tên người nhận"
+              value={shippingName}
+              onChangeText={setShippingName}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-800"
+            />
+            <TextInput
+              placeholder="Số điện thoại"
+              value={shippingPhone}
+              onChangeText={setShippingPhone}
+              keyboardType="phone-pad"
+              className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-800"
+            />
+            <TextInput
+              placeholder="Địa chỉ giao hàng (Số nhà, đường, phường/xã, quận/huyện...)"
+              value={shippingAddress}
+              onChangeText={setShippingAddress}
+              multiline
+              className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-800 h-20"
+              textAlignVertical="top"
+            />
+          </View>
+        </View>
 
         <View className="mb-4">
           <Text className="text-gray-900 font-bold mb-3">Phương thức thanh toán</Text>

@@ -67,6 +67,13 @@ export class OrderController {
     return order;
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @Get()
+  getAllOrders(@Query('status') status?: string) {
+    return this.orderService.getAllOrders(status);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('my-orders')
   getUserOrders(@Request() req: any) {
