@@ -12,6 +12,7 @@ import Profile from './pages/Profile';
 import Wishlist from './pages/Wishlist';
 import PaymentResult from './pages/PaymentResult';
 import AdminDashboard from './pages/AdminDashboard';
+import ChangePassword from './pages/ChangePassword';
 import AppLayout from './layouts/AppLayout';
 
 function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactElement, adminOnly?: boolean }) {
@@ -48,6 +49,12 @@ export default function App() {
           <Route path="profile" element={
             <ProtectedRoute>
               <Profile />
+            </ProtectedRoute>
+          } />
+
+          <Route path="change-password" element={
+            <ProtectedRoute>
+              <ChangePassword />
             </ProtectedRoute>
           } />
 

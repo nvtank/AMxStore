@@ -17,7 +17,9 @@ import CompareScreen from '../screens/CompareScreen';
 
 import CheckoutScreen from '../screens/CheckoutScreen';
 import AiConsultantScreen from '../screens/AiConsultantScreen';
-import ChatAssistantScreen from '../screens/ChatAssistantScreen';
+
+import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
+import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -110,38 +112,20 @@ export default function AppNavigator({
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
-          <Stack.Screen name="Auth" component={AuthScreen} />
+          <>
+            <Stack.Screen name="Auth" component={AuthScreen} />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          </>
         ) : (
           <>
-            <Stack.Screen
-              name="MainTabs"
-              component={MainTabNavigator}
-            />
 
-            <Stack.Screen
-              name="ProductDetail"
-              component={ProductDetailScreen}
-            />
+            <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+            <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+            <Stack.Screen name="Payment" component={PaymentScreen} />
+            <Stack.Screen name="Checkout" component={CheckoutScreen} />
+            <Stack.Screen name="Compare" component={CompareScreen} />
+            <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
 
-            <Stack.Screen
-              name="Payment"
-              component={PaymentScreen}
-            />
-
-            <Stack.Screen
-              name="Checkout"
-              component={CheckoutScreen}
-            />
-
-            <Stack.Screen
-              name="Compare"
-              component={CompareScreen}
-            />
-
-            <Stack.Screen
-              name="ChatAssistant"
-              component={ChatAssistantScreen}
-            />
           </>
         )}
       </Stack.Navigator>

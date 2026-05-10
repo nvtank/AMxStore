@@ -9,11 +9,13 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { login, register as registerUser } from '../services/auth';
 
 import { useAuth } from '../context/AuthContext';
 
 export default function AuthScreen() {
+  const navigation = useNavigation<any>();
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -99,7 +101,10 @@ export default function AuthScreen() {
             />
 
             {isLogin && (
-              <TouchableOpacity className="self-end mb-6">
+              <TouchableOpacity 
+                className="self-end mb-6"
+                onPress={() => navigation.navigate('ForgotPassword')}
+              >
                 <Text className="text-blue-600 text-sm font-semibold">
                   Forgot password?
                 </Text>

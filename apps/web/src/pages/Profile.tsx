@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { User as UserIcon, Package, LogOut, ChevronRight, MapPin, Phone, Mail, Clock, CreditCard, ExternalLink } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+
+import { User as UserIcon, Package, LogOut, ChevronRight, MapPin, Phone, Mail, Clock, CreditCard, ExternalLink, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
 import api from '../api/axios';
 import { useAuthStore } from '../store/useAuthStore';
 import { toast } from '../store/useToastStore';
@@ -86,13 +88,22 @@ export default function Profile() {
             </div>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-6 py-3 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-2xl text-red-400 font-bold text-sm transition-all"
-          >
-            <LogOut className="w-4.5 h-4.5" />
-            Đăng xuất
-          </button>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              onClick={() => navigate('/change-password')}
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl text-white font-bold text-sm transition-all"
+            >
+              <Lock className="w-4.5 h-4.5" />
+              Đổi mật khẩu
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-2xl text-red-400 font-bold text-sm transition-all"
+            >
+              <LogOut className="w-4.5 h-4.5" />
+              Đăng xuất
+            </button>
+          </div>
         </div>
       </div>
 

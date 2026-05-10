@@ -10,6 +10,9 @@ import * as bcrypt from 'bcrypt';
 import { User, UserDocument } from '../schemas/user.schema';
 import { Cart, CartDocument } from '../schemas/cart.schema';
 import { RegisterDto } from './dto/register.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { MailService } from '../service/mail.service';
 
 @Injectable()
 export class AuthService {
@@ -17,6 +20,7 @@ export class AuthService {
     private jwtService: JwtService,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(Cart.name) private cartModel: Model<CartDocument>,
+    private mailService: MailService,
   ) {}
 
   async validateUser(email: string, pass: string): Promise<any> {
@@ -174,5 +178,72 @@ export class AuthService {
       .exec();
     if (!updatedUser) throw new BadRequestException('User not found');
     return updatedUser;
+  }
+
+  async changePassword(data: ChangePasswordDto) {
+    const user = await this.userModel.findOne({ email: data.email }).exec();
+    if (!user) throw new BadRequestException('Không tìm thấy người dùng với email này');
+
+    const isOldPasswordValid = await bcrypt.compare(
+      data.oldPassword,
+      user.password,
+    );
+    if (!isOldPasswordValid) {
+      throw new BadRequestException('Mật khẩu cũ không chính xác');
+    }
+
+    const hashedNewPassword = await bcrypt.hash(data.newPassword, 10);
+    await this.userModel.findByIdAndUpdate(user._id, {
+      password: hashedNewPassword,
+    });
+
+    return { message: 'Đổi mật khẩu thành công' };
+  }
+
+  async getProfileByEmail(email: string) {
+    const user = await this.userModel.findOne({ email }).exec();
+    if (!user) return null;
+    const { password, refreshToken, ...result } = user.toObject();
+    return result;
+  }
+
+  async requestResetCode(email: string) {
+    const user = await this.userModel.findOne({ email }).exec();
+    if (!user) throw new BadRequestException('Email không tồn tại');
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date();
+    expires.setMinutes(expires.getMinutes() + 10);
+
+    await this.userModel.findByIdAndUpdate(user._id, {
+      resetCode: code,
+      resetCodeExpires: expires,
+    });
+
+    await this.mailService.sendResetCode(email, code);
+    return { message: 'Mã xác nhận đã được gửi tới email của bạn' };
+  }
+
+  async resetPasswordWithCode(data: ResetPasswordDto) {
+    const user = await this.userModel.findOne({ email: data.email }).exec();
+    if (!user) throw new BadRequestException('Email không tồn tại');
+
+    if (
+      !user.resetCode ||
+      user.resetCode !== data.code ||
+      !user.resetCodeExpires ||
+      user.resetCodeExpires < new Date()
+    ) {
+      throw new BadRequestException('Mã xác nhận không chính xác hoặc đã hết hạn');
+    }
+
+    const hashedPassword = await bcrypt.hash(data.newPassword, 10);
+    await this.userModel.findByIdAndUpdate(user._id, {
+      password: hashedPassword,
+      resetCode: null,
+      resetCodeExpires: null,
+    });
+
+    return { message: 'Đặt lại mật khẩu thành công' };
   }
 }

@@ -67,3 +67,8 @@ export const refreshAccessToken = async (): Promise<string | null> => {
     return null;
   }
 };
+
+export const changePassword = async (email: string, oldPassword: string, newPassword: string) => {
+  const response = await apiClient.post('/auth/change-password', { email, oldPassword, newPassword });
+  return response.data;
+};
