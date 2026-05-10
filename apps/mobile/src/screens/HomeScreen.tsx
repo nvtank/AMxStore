@@ -163,6 +163,7 @@ export default function HomeScreen() {
               )}
             </View>
 
+
             {recLoading ? (
               <View className="mx-5 bg-indigo-50/50 rounded-[30px] p-8 items-center border border-indigo-100 border-dashed">
                 <ActivityIndicator size="small" color="#4f46e5" />
@@ -256,6 +257,7 @@ export default function HomeScreen() {
         </View>
 
       </ScrollView>
+
     </SafeAreaView>
   );
 }

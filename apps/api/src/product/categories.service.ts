@@ -73,7 +73,7 @@ export class CategoriesService {
 
   async update(id: string, data: any) {
     const updated = await this.categoryModel.findByIdAndUpdate(id, data, {
-      new: true,
+      returnDocument: 'after',
     });
     if (!updated) throw new NotFoundException('Danh mục không tồn tại');
     return updated;
@@ -83,7 +83,7 @@ export class CategoriesService {
     return this.categoryModel.findByIdAndUpdate(
       id,
       { isActive: false },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 }

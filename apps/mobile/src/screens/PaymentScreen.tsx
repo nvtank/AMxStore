@@ -23,13 +23,14 @@ export default function PaymentScreen() {
   const order = (route.params as any)?.order;
 
   const handleOpenPayOS = async () => {
-    if (!order?.checkout_url) {
+    const url = order?.checkoutUrl || order?.checkout_url;
+    if (!url) {
       Alert.alert('Lỗi', 'Không tìm thấy đường dẫn thanh toán PayOS');
       return;
     }
     
     try {
-      await Linking.openURL(order.checkout_url);
+      await Linking.openURL(url);
     } catch (err) {
       Alert.alert('Lỗi', 'Không thể mở trang thanh toán');
     }

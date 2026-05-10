@@ -151,7 +151,7 @@ export class AuthService {
 
   async updateProfile(userId: string, data: any) {
     const updatedUser = await this.userModel
-      .findByIdAndUpdate(userId, data, { new: true })
+      .findByIdAndUpdate(userId, data, { returnDocument: 'after' })
       .exec();
     if (!updatedUser) throw new BadRequestException('User not found');
     const { password, refreshToken, ...result } = updatedUser.toObject();
@@ -169,7 +169,7 @@ export class AuthService {
 
   async updateUserRole(userId: string, role: string) {
     const updatedUser = await this.userModel
-      .findByIdAndUpdate(userId, { role }, { new: true })
+      .findByIdAndUpdate(userId, { role }, { returnDocument: 'after' })
       .select('-password -refreshToken')
       .exec();
     if (!updatedUser) throw new BadRequestException('User not found');

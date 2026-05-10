@@ -339,6 +339,7 @@ export class OrderService {
     return this.orderModel.findByIdAndUpdate(
       orderId,
       { checkout_url: checkoutUrl, qr_code: qrCode },
+
       { returnDocument: 'after' },
     );
   }

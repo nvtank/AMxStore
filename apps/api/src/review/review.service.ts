@@ -83,7 +83,7 @@ export class ReviewService {
     return this.reviewModel.findByIdAndUpdate(
       reviewId,
       { $inc: { likes: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
@@ -91,7 +91,7 @@ export class ReviewService {
     return this.reviewModel.findByIdAndUpdate(
       reviewId,
       { $inc: { dislikes: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
@@ -107,7 +107,7 @@ export class ReviewService {
     return this.reviewModel.findByIdAndUpdate(
       reviewId,
       { isApproved },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
