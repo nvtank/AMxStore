@@ -1,166 +1,125 @@
-# AMxStore
+# AMxStore - Comprehensive Badminton E-commerce System
 
-Monorepo cho ứng dụng gồm:
-- `apps/api`: Backend NestJS + Prisma + JWT auth
-- `apps/mobile`: Ứng dụng mobile Expo (React Native)
-- `packages/common`: Kiểu dữ liệu dùng chung giữa API và mobile
-- `packages/database`: Prisma schema + Prisma Client
+**AMxStore** is a modern, full-stack e-commerce solution specialized for badminton equipment. Built with a **Monorepo** architecture, it integrates Artificial Intelligence (AI) and digital payment gateways to provide a seamless shopping experience across Web and Mobile platforms.
 
-## Công nghệ đã cài trong project
+---
 
-### Monorepo & ngôn ngữ
+## 🚀 Key Features
 
-- npm Workspaces
-- TypeScript `^5`
+### 📱 Customer Modules (Web & Mobile)
+- **Secure Authentication:** Login and Registration with JWT-based security.
+- **Smart Shopping:** Browse products, search, and filter by categories (Rackets, Shoes, Apparel, Accessories).
+- **Cart & Checkout:** Real-time cart management and online payment integration via **PayOS** (Bank QR Code).
+- **AI Assistant:** Integrated **Google Gemini AI** for technical consultation and personalized product recommendations.
+- **Social Interaction:** Product reviews, ratings, and personalized Wishlists.
 
-### Backend (`apps/api`)
+### 🛠️ Administration Modules (Web Dashboard)
+- **Analytics Dashboard:** Real-time revenue tracking, order statistics, and growth charts.
+- **Inventory Management:** Full CRUD operations for products with Cloudinary image hosting.
+- **Order Processing:** Order tracking and status management (Processing, Shipping, Completed).
+- **Marketing Tools:** Management of discount codes (Vouchers) and promotional campaigns.
 
-- NestJS `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`
-- Auth: `@nestjs/jwt`, `@nestjs/passport`, `passport`, `passport-jwt`, `bcrypt`
-- Config: `@nestjs/config`
-- Runtime utilities: `reflect-metadata`, `rxjs`
+---
 
-### Database (`packages/database`)
+## 🛠️ Technology Stack
 
-- Prisma ORM: `prisma`, `@prisma/client`
-- PostgreSQL (qua datasource trong Prisma schema)
+| Component | Technology |
+| :--- | :--- |
+| **Backend** | NestJS, MongoDB (Mongoose), TypeScript, Nodemailer |
+| **Web Frontend** | React (Vite), TailwindCSS, Redux Toolkit, Framer Motion |
+| **Mobile App** | React Native (Expo), NativeWind, React Navigation |
+| **AI Integration** | Google Generative AI (Gemini Pro) |
+| **Payment Gateway** | PayOS (VietQR Integration) |
+| **Storage** | Cloudinary (Media Hosting) |
 
-### Mobile (`apps/mobile`)
+---
 
-- Expo `~55`
-- React `19`, React Native `0.83`
-- UI styling: `nativewind`, `tailwindcss`
-- Animation: `react-native-reanimated`
-
-### Tooling & testing
-
-- Lint/format: `eslint`, `typescript-eslint`, `prettier`
-- Test: `jest`, `ts-jest`, `supertest`
-
-## Yêu cầu môi trường
-
-- Node.js `>= 20`
-- npm `>= 10`
-- PostgreSQL đang chạy
-
-## Cấu trúc thư mục
+## 📁 Project Structure
 
 ```text
 AMxStore/
 ├── apps/
-│   ├── api/
-│   └── mobile/
+│   ├── api/          # Backend NestJS (Main API Gateway)
+│   ├── web/          # Frontend React (Admin Dashboard & Storefront)
+│   └── mobile/       # Mobile App Expo (iOS/Android Application)
 ├── packages/
-│   ├── common/
-│   └── database/
-└── package.json
+│   ├── common/       # Shared types and constants
+│   └── database/     # DB connection config and migration scripts
+└── package.json      # Monorepo Workspaces configuration
 ```
 
-## Cài đặt
+---
 
+## ⚙️ Installation & Setup
+
+### 1. Prerequisites
+- Node.js >= 18.x
+- MongoDB (Local or Atlas)
+- Accounts for Cloudinary, PayOS, and Google AI Studio (for API Keys)
+
+### 2. Install Dependencies
+Run the following command in the root directory:
 ```bash
 npm install
 ```
 
-## Biến môi trường
+### 3. Environment Variables (.env)
 
-### API (`apps/api`)
-
-Tạo file `apps/api/.env`:
-
+**Backend (`apps/api/.env`):**
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/amxstore?schema=public"
-JWT_SECRET="your-secret-key"
 PORT=3000
+MONGODB_URI=mongodb://localhost:27017/amxstore
+JWT_SECRET=your_jwt_secret
+PAYOS_CLIENT_ID=...
+PAYOS_API_KEY=...
+PAYOS_CHECKSUM_KEY=...
+GEMINI_API_KEY=...
+CLOUDINARY_NAME=...
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
 ```
 
-### Mobile (`apps/mobile`)
-
-Tạo file `apps/mobile/.env`:
-
+**Mobile (`apps/mobile/.env`):**
 ```env
-EXPO_PUBLIC_API_URL="http://localhost:3000"
+EXPO_PUBLIC_API_URL=http://<YOUR_IP_ADDRESS>:3000
 ```
-
-Nếu chạy trên máy thật/emulator, thay `localhost` bằng IP của máy chạy API.
-
-## Khởi tạo database
-
-Sinh Prisma Client và đồng bộ schema lên DB:
-
-```bash
-npm run db:generate
-npm run db:push
-```
-
-`packages/database/prisma/schema.prisma` hiện có model `User`.
-
-## Chạy dự án
-
-### Chạy API (NestJS)
-
-```bash
-npm run api:dev
-```
-
-API mặc định chạy ở: `http://localhost:3000`
-
-Endpoints auth chính:
-- `POST /auth/register`
-- `POST /auth/login`
-- `GET /auth/profile` (Bearer token)
-
-### Chạy Mobile (Expo)
-
-```bash
-npm run mobile:start
-```
-
-Sau đó chọn:
-- `a`: mở Android
-- `i`: mở iOS (macOS)
-- `w`: mở web
-
-## Scripts ở root
-
-- `npm run api:dev`: chạy backend ở chế độ watch
-- `npm run mobile:start`: chạy Expo dev server
-- `npm run db:generate`: generate Prisma Client
-- `npm run db:push`: push schema Prisma lên DB
-- `npm run build`: build tất cả workspace
-
-## Test và lint
-
-Trong `apps/api` có sẵn scripts:
-
-```bash
-npm run test --workspace=api
-npm run test:e2e --workspace=api
-npm run lint --workspace=api
-```
-
-## Luồng chạy nhanh (gợi ý)
-
-Mở 2 terminal:
-
-Terminal 1:
-
-```bash
-npm run api:dev
-```
-
-Terminal 2:
-
-```bash
-npm run mobile:start
-```
-
-## Lỗi thường gặp
-
-- Lỗi kết nối DB: kiểm tra `DATABASE_URL` và PostgreSQL đã chạy.
-- `401 Unauthorized`: kiểm tra token gửi kèm khi gọi `GET /auth/profile`.
-- Mobile không gọi được API: kiểm tra `EXPO_PUBLIC_API_URL` và network giữa thiết bị với máy dev.
 
 ---
 
-Nếu cần, có thể mở rộng README thêm phần Docker, CI/CD, hoặc flow release.
+## 🏃 Running the Application
+
+Open separate terminals for each component:
+
+### 1. Start Backend API
+```bash
+npm run api:dev
+```
+*API will be available at: http://localhost:3000*
+
+### 2. Start Web Frontend
+```bash
+cd apps/web
+npm run dev
+```
+*Access at: http://localhost:5173*
+
+### 3. Start Mobile App
+```bash
+cd apps/mobile
+npm run start
+```
+*Scan the QR code using the **Expo Go** app on your phone.*
+
+---
+
+## 👥 Development Team - Group 11
+
+| Student ID | Full Name | Core Responsibilities |
+| :--- | :--- | :--- |
+| **23GITB** | **Nguyễn Gia Minh** | Team Leader, Backend Architecture, Payments, Inventory Management |
+| **23ITe1** | **Nguyễn Văn Tuấn Anh** | Mobile UI/UX, AI Integration, Order & User Management |
+
+---
+
+## 📄 License
+This project is developed for educational purposes at **VKU University**.
